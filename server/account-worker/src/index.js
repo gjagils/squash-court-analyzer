@@ -295,7 +295,17 @@ async function updateAccount(request, env, caller) {
   }
   if (body.teamKey != null) {
     const teamKey = cleanText(body.teamKey, LIMITS.teamKey) || null;
-    steps.push(env.DB.prepare('UPDATE players SET team_key = ? WHERE id = ?').bind(teamKey, playerId));
+    if (teamKey !== player.team_key) {
+      // The team key is not verified: at most one change a day, so one account
+      // cannot hop past every team for its live write key (docs/beveiligingscontrole.md, point 2).
+      // Too soon: the team stays as it was and the rest goes through (the app sends the team
+      // with every name change; followOwnTeam tries again later).
+      const now = deps.now();
+      const tooSoon = player.team_key && player.team_changed_at && player.team_changed_at > now - DAY;
+      if (!tooSoon) {
+        steps.push(env.DB.prepare('UPDATE players SET team_key = ?, team_changed_at = ? WHERE id = ?').bind(teamKey, now, playerId));
+      }
+    }
   }
   let newPath = null;
   if (body.sbnPath != null) {

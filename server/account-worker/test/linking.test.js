@@ -124,6 +124,26 @@ describe('the account', () => {
     expect(fixed.json).toMatchObject({ name: 'Gerd-Jan van Gils', teamKey: team });
   });
 
+  it('the team changes at most once a day (the team key is not verified)', async () => {
+    const { auth } = await newPlayer({ teamKey: aTeam() });
+    const second = aTeam();
+    expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: second } })).json.teamKey).toBe(second);
+    // The same team again is no change
+    expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: second } })).status).toBe(200);
+    // Too soon: the team stays, a name change in the same request still goes through
+    const hop = await call('PATCH', '/api/v1/me', { auth, body: { name: 'Nieuwe naam', teamKey: aTeam() } });
+    expect(hop.status).toBe(200);
+    expect(hop.json).toMatchObject({ name: 'Nieuwe naam', teamKey: second });
+    const realNow = deps.now;
+    deps.now = () => realNow() + 25 * 60 * 60 * 1000;
+    try {
+      const third = aTeam();
+      expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: third } })).json.teamKey).toBe(third);
+    } finally {
+      deps.now = realNow;
+    }
+  });
+
   it('deleting takes what claims taught phones about the player', async () => {
     const team = aTeam();
     const coach = await newDevice();

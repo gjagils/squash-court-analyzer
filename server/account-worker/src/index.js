@@ -808,7 +808,10 @@ function avatarPaths(url) {
   return paths;
 }
 
-/** Which of these SBN players have an avatar, and which version (a phone with a device key asks) */
+/**
+ * Which of these SBN players have an avatar, and which version (a phone with a device key asks).
+ * Any device key may ask, also for the image: a deliberate choice (docs/bewuste-keuzes.md, "Profielfoto's").
+ */
 async function avatarVersions(request, env, url) {
   if (!(await device(request, env))) return json(401, { error: 'device' });
   const paths = avatarPaths(url);

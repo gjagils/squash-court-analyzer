@@ -121,6 +121,18 @@ deze link: die zou hem openen en melden dat er een nieuwere versie nodig is, en 
 lukken. Zonder de regel komt de kijker op `website/volg/`, waar `Heb je de app al? Open hem` elke versie opent.
 Zet `/volg` en `/volg/*` erin zodra de nieuwe build een tijdje in de App Store staat; advies is een week of twee.
 
+### Profielfoto's op te vragen met elke apparaatsleutel (29 november 2026)
+
+`server/account-worker/src/index.js`, `avatarVersions` en `avatarImage` (`GET /api/v1/avatars` en
+`/api/v1/avatars/image?sbn=`). Gemeld in de beveiligingscontrole van 29 november (punt 2): iedereen kan een
+apparaatsleutel maken (5 per IP-adres per uur) en daarmee bij een openbaar SBN-pad de foto van een speler met een
+account ophalen. Dat is bewust zo (Gerd-Jan, 29 november 2026). De foto is bedoeld voor iedereen die die speler als
+speler of tegenspeler kiest, ook als die zelf geen account heeft. De speler geeft daar vooraf toestemming voor, en het
+privacybeleid zegt het ("met hun willekeurige apparaatsleutel (een account is daarvoor niet nodig)"). Wie zijn foto
+of account verwijdert, is hem direct kwijt op de server, en een foto kan gemeld worden. Strenger maken (alleen
+teamgenoten of tegenstanders) kan pas als de server weet wie bij welk team hoort; zie het open punt over de
+teamsleutel in `docs/beveiligingscontrole-open.md`.
+
 ### Node-reserve: `X-Forwarded-For` als terugvaloptie (7 oktober 2026)
 
 `server/live/server.js`, `clientIp`. Alleen met `TRUST_PROXY=1`. De README

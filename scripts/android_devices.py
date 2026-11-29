@@ -507,6 +507,11 @@ def boot(avd):
     while time.time() < end:
         for serial in online_emulators():
             device = Device(serial)
+            # Only our own AVD: another session may have an emulator running for another
+            # app (29 November 2026 the script took over Medium_Phone of another project)
+            name = device.adb("emu", "avd", "name").splitlines()
+            if not name or name[0].strip() != avd:
+                continue
             if device.shell("getprop", "sys.boot_completed").strip() == "1":
                 # A fresh emulator's own "System UI isn't responding" covered the app (Android 17,
                 # 7 November 2026): no system error dialogs on the test emulators. A crash of the app
@@ -522,7 +527,7 @@ def boot(avd):
 def stop(device):
     device.adb("emu", "kill")
     end = time.time() + 60
-    while time.time() < end and online_emulators():
+    while time.time() < end and device.serial in online_emulators():
         time.sleep(2)
 
 
@@ -530,8 +535,10 @@ def release(skip_build=False):
     """The fixed test before an upload: builds, runs both Android versions and leaves the stamp"""
     if toestellen_gate.dirty_app_files():
         sys.exit("Eerst committen: de test geldt voor een commit.")
-    if online_emulators():
-        sys.exit("Er draait al een emulator; stop die eerst.")
+    ours = {android["avd"] for android in ANDROIDS}
+    running = [Device(serial).adb("emu", "avd", "name").splitlines()[:1] for serial in online_emulators()]
+    if any(name and name[0].strip() in ours for name in running):
+        sys.exit("Er draait al een test-emulator (SA_Toestellen); stop die eerst.")
     tested = toestellen_gate.head()
     apk = os.path.join(ROOT, "Android/app/build/outputs/apk/debug/app-debug.apk")
     if not skip_build:

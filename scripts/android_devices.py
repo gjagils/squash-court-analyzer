@@ -223,7 +223,16 @@ def prepare(device, apk):
     device.reset()
     device.shell("pm", "clear", PACKAGE)
     print("Installeren…", flush=True)
-    device.adb("install", "-r", apk, check=True, timeout=300)
+    # A busy Mac (an iOS archive at the same time) leaves the package service not ready
+    # for a while after boot_completed (29 November 2026): try a few times
+    for attempt in range(6):
+        try:
+            device.adb("install", "-r", apk, check=True, timeout=300)
+            break
+        except RuntimeError:
+            if attempt == 5:
+                raise
+            time.sleep(15)
     device.launch()
     # A cold emulator (Android 17 after a fresh boot) can take well over 10 s for the
     # first start: wait longer, and launch once more before giving up

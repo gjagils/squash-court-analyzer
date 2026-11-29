@@ -134,6 +134,16 @@ dan moet de teamsleutel eerst gecontroleerd worden**, bijvoorbeeld met de koppel
 met een wachttijd voordat een nieuw gekozen team de sleutel krijgt. Zie ook "Wat de server niet afdwingt" in
 `docs/voorstel-teamwedstrijd-vinden-4.0.md`.
 
+### STATS_KEY gewoon vergeleken, zonder pogingslimiet (29 november 2026)
+
+`server/live-worker/src/index.js` (`GET /api/stats`) en `server/website-worker/src/index.js` (`stats`, `GET
+/api/vraag/stats`). Gemeld in de beveiligingscontrole van 29 november (punt 9): de sleutel wordt met `!==`
+vergeleken in plaats van in constante tijd (`sameKey`), en er is geen limiet op het aantal pogingen. Gerd-Jan besloot
+op 29 november 2026 dit zo te laten. Bij een lange, willekeurige sleutel is raden over internet kansloos, en wie het
+toch lukt ziet alleen tellingen per dag en de gestelde handleidingvragen (e-mailadressen en telefoonnummers zijn er
+al uit). Wat telt is dat de sleutel lang en willekeurig is en niet uitlekt; is dat ooit niet zo geweest, vervang hem
+dan één keer.
+
 ### Profielfoto's op te vragen met elke apparaatsleutel (29 november 2026)
 
 `server/account-worker/src/index.js`, `avatarVersions` en `avatarImage` (`GET /api/v1/avatars` en

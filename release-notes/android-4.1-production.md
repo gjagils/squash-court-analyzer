@@ -1,0 +1,1 @@
+4.1: op de avond van een wedstrijd uit je programma staat de teamwedstrijd vanzelf klaar, vanaf twee uur voor de aanvang, en je hele team doet mee. Op je vergrendelscherm blijft na een game de stand staan in plaats van alleen pauze. Nieuw in de app? Eerst zoek je je club en je team, dan maak je je account en kies je je eigen naam. Handleiding: squashanalyzer.com/handleiding

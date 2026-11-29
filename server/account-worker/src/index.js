@@ -498,7 +498,8 @@ export function teamLiveExpiry(matchAt) {
 
 function teamLiveView(row, own) {
   const view = { fixture: row.fixture, teamName: row.team_name, liveId: row.live_id, starterName: row.starter_name, matchAt: row.match_at, own };
-  // The invitation key only for the own team; the opponent gets the referee key
+  // The invitation key only for the own team; the opponent gets the referee key. The team key is not verified:
+  // a deliberate choice until results are really submitted (docs/bewuste-keuzes.md, "Schrijfsleutel")
   if (own) view.writeKey = row.write_key;
   if (row.referee_key) view.refereeKey = row.referee_key;
   return view;

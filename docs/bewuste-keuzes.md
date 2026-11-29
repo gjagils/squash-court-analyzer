@@ -121,6 +121,19 @@ deze link: die zou hem openen en melden dat er een nieuwere versie nodig is, en 
 lukken. Zonder de regel komt de kijker op `website/volg/`, waar `Heb je de app al? Open hem` elke versie opent.
 Zet `/volg` en `/volg/*` erin zodra de nieuwe build een tijdje in de App Store staat; advies is een week of twee.
 
+### Schrijfsleutel in `GET /me/team/lives` voor iedereen met die teamsleutel (29 november 2026)
+
+`server/account-worker/src/index.js`, `teamLives` en `teamLiveView`. Gemeld in de beveiligingscontrole van 29
+november (punt 2): de teamsleutel wordt niet gecontroleerd, dus wie een account maakt en Mijn team op jouw team zet,
+krijgt de schrijfsleutel van jullie live teamwedstrijd en kan een verkeerde stand invullen. Gerd-Jan besloot op 29
+november 2026 om niets te veranderen. De schade blijft beperkt tot de livestand van één avond (livepagina, clubscherm,
+apps van teamgenoten); het team ziet het meteen, en de echte uitslag bij SBN wordt los ingevoerd. De sleutel
+weglaten zou het vanzelf meedoen van 4.0 en 4.1 breken (`TeamFinding.swift`: `join`, `joinOwn`,
+`matchDayCandidate`). **Dit klopt niet meer zodra de app uitslagen echt mag doorgeven (aan SBN of toernooi.nl):
+dan moet de teamsleutel eerst gecontroleerd worden**, bijvoorbeeld met de koppeling met toernooi.nl (T8), of
+met een wachttijd voordat een nieuw gekozen team de sleutel krijgt. Zie ook "Wat de server niet afdwingt" in
+`docs/voorstel-teamwedstrijd-vinden-4.0.md`.
+
 ### Profielfoto's op te vragen met elke apparaatsleutel (29 november 2026)
 
 `server/account-worker/src/index.js`, `avatarVersions` en `avatarImage` (`GET /api/v1/avatars` en

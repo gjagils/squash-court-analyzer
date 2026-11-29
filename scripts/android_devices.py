@@ -244,10 +244,13 @@ def prepare(device, apk):
         device.tap("Nederlands", seconds=6)
         time.sleep(5)
     device.launch()
+    # After the language switch the app can take a while to come back (29 November 2026)
+    if not device.tap("Competitie", seconds=15, required=False):
+        device.launch()
+        device.tap("Competitie", seconds=20)
     # Team match of today, typed in and not shared: nothing goes to the live server.
     # Made before Mijn team: since 4.0 build 3 the home screen only has the
     # Competitie button while no team is set.
-    device.tap("Competitie", seconds=10)
     device.tap("Nieuwe teamwedstrijd", seconds=6)
     # Off, and checked: a shared match would land on the live server and a club screen
     label = device.wait("Deel met mijn team", seconds=6)

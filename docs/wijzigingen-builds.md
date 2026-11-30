@@ -12,7 +12,7 @@ SquashLevels-profielknop staat hieronder op de backlog, nog niet in een build.
 
 Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot in de lijst zodra hij begint ("bezig 7-5"), `WhatsNew.perBuild` uit, `scripts/ios_archive.py` (archief met Firebase-sleutel en controle), schermafbeeldingsscenario `team-match`, toestellentest-route voor 4.0.
 
-## 4.1 build 4 (29 november 2026, productiebuild, ingediend bij Apple en Google)
+## 4.1 build 4 (29 november 2026, productiebuild, sinds 29 november in de App Store en Google Play)
 
 Geen nieuwe functies sinds build 3 behalve de testersknop "Teamwedstrijd opnieuw vanzelf aanmaken" (alleen in debug- en
 TestFlight-builds). De beveiligingsfix van 29 november (teamsleutel hoogstens eens per dag wisselen, migratie 0009) zit

@@ -147,6 +147,12 @@ hieronder).
 
 ### Versienummers (besluit Gerd-Jan, 6 oktober 2026)
 
+Sinds 2 december 2026 geldt hetzelfde schema voor al Gerd-Jans apps, met drie vaste
+termen: **Productie** (App Store en Google Play), **Test** (TestFlight en de
+Play-testtracks) en **Lokaal** (eigen telefoon). De regels, een uitgewerkt voorbeeld en de
+git-tags per laag (`test/4.2-1`, `productie/4.1-4`) staan in [versies.md](versies.md);
+hieronder wat er voor SquashAnalyzer bij hoort. Wat hier "intern" heet, is Lokaal.
+
 ```
 3.1 build 4      de 4e upload naar testers (TestFlight / Google Play) van versie 3.1
 3.1 build 4.1    de 1e interne uitlevering daarna (eigen iPhone of Android-telefoon)
@@ -166,7 +172,8 @@ hieronder).
 
 | Commando | Doet |
 | --- | --- |
-| `scripts/version.py show` | toont de nummers voor beide platforms |
+| `scripts/version.py show` | Productie, Test en Lokaal op een rij |
+| `scripts/version.py tag` | git-tag `test/4.2-1` op de geüploade commit; met `--productie` de tag `productie/4.2-1` zodra die build live staat |
 | `scripts/version.py set 3.1` | nieuwe versie, build 0 |
 | `scripts/version.py upload` | build + 1, vlak voor een upload (daarna committen) |
 | `scripts/version.py internal --new` | telt een interne uitlevering (4.1, 4.2, …); niets om te committen (`.internal-build` is lokaal) |
@@ -193,7 +200,8 @@ Volgorde bij een externe build:
    [uitleg](toestellentest.md)) hoort sinds 10 november 2026 alleen vóór een **productierelease**,
    niet bij elke testbuild (Gerd-Jan). Zonder geslaagde run stoppen `play_upload.py --production(-draft)`
    en `asc_version.py --submit`.
-2. `scripts/version.py upload` (build + 1 voor beide platforms) en committen.
+2. `scripts/version.py upload` (build + 1 voor beide platforms), committen en
+   `scripts/version.py tag` (tag `test/<versie>-<build>`; daarna `git push --tags`).
    Een nieuwe testronde begint met `scripts/version.py set 3.1`, daarna
    `upload` voor build 1.
 3. Releasenotes in het Nederlands: `release-notes/<versie>-<build>.md` (iOS,

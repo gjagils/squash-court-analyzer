@@ -1,0 +1,5 @@
+{
+  "ios": ["SquashAnalyzer.xcodeproj/project.pbxproj"],
+  "gradle": "Android/app/build.gradle.kts",
+  "prefix": "squash"
+}

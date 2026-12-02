@@ -110,9 +110,11 @@ def main():
         wanted = [g for g in groups if g["attributes"]["name"] in args.groups and not g["attributes"]["isInternalGroup"]]
         if not wanted:
             sys.exit(f"No external beta groups named {args.groups}")
-        asc.post(f"/v1/builds/{build_id}/relationships/betaGroups",
-                 {"data": [{"type": "betaGroups", "id": g["id"]} for g in wanted]})
+        # Since December 2026 Apple answers 404 on /v1/builds/{id}/relationships/betaGroups;
+        # adding the build from the group's side still works
         for g in wanted:
+            asc.post(f"/v1/betaGroups/{g['id']}/relationships/builds",
+                     {"data": [{"type": "builds", "id": build_id}]})
             print("  added to external group", g["attributes"]["name"])
 
         if not args.no_review:

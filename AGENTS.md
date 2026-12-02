@@ -79,8 +79,10 @@ samengevoegd moest worden. Daarom:
 - SwiftData-schema V7 is bevroren; een modelwijziging is V8 met migratie.
   Competitie gebruikt bewust een JSON-bestand.
 - **Versienummers**: versie (nu 4.0) gelijk op iOS en Android, `build 4` per
-  upload naar testers, `build 4.1` per interne uitlevering; alleen aanpassen
-  met `scripts/version.py` (uitleg in `docs/opleveren-en-hosting.md`). Stand
+  upload naar testers, `build 4.1` per lokale build; alleen aanpassen
+  met `scripts/version.py`. Drie lagen, alleen deze termen: Productie (stores),
+  Test (TestFlight, Play-tests), Lokaal (eigen telefoon); uitleg in
+  `docs/versies.md` en `docs/opleveren-en-hosting.md`. Stand
   18 november 2026: in productie staat 3.2 (build 4) op iOS en Android (App
   Store sinds 8 november); 4.0 build 6 staat sinds 21 november in TestFlight
   (Squashteam, in bètareview) en de Play-testtracks, met het spelersaccount

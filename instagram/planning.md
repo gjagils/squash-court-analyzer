@@ -15,7 +15,7 @@ Hashtags: Instagram telt er maximaal 5 per post, zet ze onderaan het onderschrif
 | di 3 nov | Carousel, Coachkaart (geplaatst) | `carousel-coachkaart/slide-1..7.png` |
 | ma 9 nov | Carousel, release 3.2 (geplaatst, verhaal in de app) | `release-3.2/slide-1..7.png`, `story-1..7.png` |
 | 25 nov 2026, geplaatst | Reel, 3 hoogtepunten van 4.0 (account, vanzelf in je app, meedoen) | `reel-release40/reel-release40.mp4` |
-| nog niet gepland (gemaakt 2 dec 2026) | Reel, zo koppel je je team (Zoek je club, kies je team, Mijn team) | `reel-team-koppelen/reel-team-koppelen.mp4` |
+| 2 dec 2026, geplaatst | Reel, zo koppel je je team (Zoek je club, kies je team, Mijn team) | `reel-team-koppelen/reel-team-koppelen.mp4` |
 
 ## di 27 okt · Carousel: Competitie-vrijdag (geplaatst)
 
@@ -111,10 +111,11 @@ Gratis voor iPhone en Android, link in de bio.
 
 Eerste reactie (geplaatst): `Heb jij al een account gemaakt? 👇`
 
-## Reel: zo koppel je je team (gemaakt op 2 december 2026, nog niet gepland)
+## wo 2 dec · Reel: zo koppel je je team (geplaatst)
 
-Stand 2 december 2026: opgenomen en gemaakt, `reel-team-koppelen/reel-team-koppelen.mp4` (23,3 s).
-Geen datum gepland en niet geplaatst; dat doet Gerd-Jan in de app.
+Geplaatst op 2 december 2026 via instagram.com (Gerd-Jan gaf akkoord), omslag het beeld "Mijn team staat
+op je beginscherm": https://www.instagram.com/reel/DgctJV4hc_m/ . Bestand
+`reel-team-koppelen/reel-team-koppelen.mp4` (23,3 s). De eerste reactie is nog niet geplaatst.
 
 - Opname: 2 december 2026, simulator iPhone 17 Pro Max (iOS 26.5), donker, verse installatie van de
   build van `main` (4.1), echte SBN-gegevens. Club **All Inn Squash** (gezocht op "All Inn"),

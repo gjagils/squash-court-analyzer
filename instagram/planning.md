@@ -15,6 +15,7 @@ Hashtags: Instagram telt er maximaal 5 per post, zet ze onderaan het onderschrif
 | di 3 nov | Carousel, Coachkaart (geplaatst) | `carousel-coachkaart/slide-1..7.png` |
 | ma 9 nov | Carousel, release 3.2 (geplaatst, verhaal in de app) | `release-3.2/slide-1..7.png`, `story-1..7.png` |
 | 25 nov 2026, geplaatst | Reel, 3 hoogtepunten van 4.0 (account, vanzelf in je app, meedoen) | `reel-release40/reel-release40.mp4` |
+| nog niet gepland (gemaakt 2 dec 2026) | Reel, zo koppel je je team (Zoek je club, kies je team, Mijn team) | `reel-team-koppelen/reel-team-koppelen.mp4` |
 
 ## di 27 okt · Carousel: Competitie-vrijdag (geplaatst)
 
@@ -110,11 +111,22 @@ Gratis voor iPhone en Android, link in de bio.
 
 Eerste reactie (geplaatst): `Heb jij al een account gemaakt? 👇`
 
-## Reel: zo koppel je je team (voorbereid op 2 december 2026, nog niet opgenomen)
+## Reel: zo koppel je je team (gemaakt op 2 december 2026, nog niet gepland)
 
-Stand 2 december 2026: de teksten staan in `reel-kit/reel.html` (`team-koppelen`, vier momenten) en het
-onderschrift hieronder; de schermopname en dus de mp4 zijn er nog niet (voorbereid in een cloudsessie
-zonder simulator). Geen datum gepland.
+Stand 2 december 2026: opgenomen en gemaakt, `reel-team-koppelen/reel-team-koppelen.mp4` (23,3 s).
+Geen datum gepland en niet geplaatst; dat doet Gerd-Jan in de app.
+
+- Opname: 2 december 2026, simulator iPhone 17 Pro Max (iOS 26.5), donker, verse installatie van de
+  build van `main` (4.1), echte SBN-gegevens. Club **All Inn Squash** (gezocht op "All Inn"),
+  team **All Inn Squash 8**. Na de tik op het team gaat de app meteen terug naar het beginscherm
+  ("Mijn team laden…", dan de kaart met 3e plaats en de volgende wedstrijd); de regel
+  "Mijn team is nu …" is daardoor maar heel even te zien.
+- Ruw: `video-raw/team-koppelen.mp4` (39,7 s, omgezet naar vaste 30 fps; buiten git).
+- Knippen met `cut_clip.sh` naar `video-raw/team-koppelen-cut.mp4` (16,2 s):
+  3,5–7,3 (1×), 7,3–14,4 (4×), 14,4–16,0 (1×, typen en zoeken), 16,0–22,5 (4×),
+  22,5–23,6 (1×, club kiezen), 23,6–30,3 (4×), 30,3–31,6 (1×, scrollen), 31,6–38,0 (4×),
+  38,0–39,8 (1×, team kiezen en beginscherm).
+- Teksten: moment 1 op 0, 2 op 3,8, 3 op 8,9, 4 op 14,6, einde 19,7 (laatste beeld 3,5 s vastgehouden).
 
 Opname (simulator iPhone 17 Pro Max, donker, een verse installatie zonder Mijn team; rustig tikken):
 
@@ -123,10 +135,10 @@ Opname (simulator iPhone 17 Pro Max, donker, een verse installatie zonder Mijn t
 3. Onder "Kies je team:" tik op het team; er staat "Mijn team is nu …".
 4. Terug naar het beginscherm, waar Mijn team nu staat; even laten staan.
 
-Maken, met de tijden waarop moment 2, 3 en 4 in de opname beginnen en waar hij eindigt:
+Maken (vanuit `instagram/`, na de knippen hierboven):
 
 ```bash
-reel-kit/make_reel.sh team-koppelen video-raw/team-koppelen.mp4 <einde> <snelheid> "0 <t-zoek> <t-team> <t-beginscherm> <einde>" reel-team-koppelen/reel-team-koppelen.mp4
+PAD=3.5 reel-kit/make_reel.sh team-koppelen video-raw/team-koppelen-cut.mp4 16.2 1 "0 3.8 8.9 14.6 19.7" reel-team-koppelen/reel-team-koppelen.mp4
 ```
 
 ```

@@ -12,6 +12,20 @@ SquashLevels-profielknop staat hieronder op de backlog, nog niet in een build.
 
 Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot in de lijst zodra hij begint ("bezig 7-5"), `WhatsNew.perBuild` uit, `scripts/ios_archive.py` (archief met Firebase-sleutel en controle), schermafbeeldingsscenario `team-match`, toestellentest-route voor 4.0.
 
+## Volgende build (4.2)
+
+- **Eén teamwedstrijd voor beide teams (Gerd-Jan, 2 december 2026).** Sinds 4.1 maakten beide teams op de
+  wedstrijdavond elk een eigen teamwedstrijd, waardoor de scheidsupdates van het ene team niet bij het andere
+  kwamen. Nu doet `TeamFinding.startToday` mee aan de teamwedstrijd van de tegenstander (met de scheidssleutel)
+  als het eigen team er nog geen heeft; een teamwedstrijd van het eigen team gaat voor. Het uitspelende team
+  begint een uur later (vanaf 1 uur vóór de aanvang, `autoStartBeforeAway`), zodat het thuisteam meestal
+  eerst is. Twee pagina's blijven mogelijk (tegelijk gestart, een 4.1-telefoon aan de andere kant, of met de
+  hand aangemaakt via Nieuwe teamwedstrijd of de start van een partij: `makeVisible` kijkt alleen naar het
+  eigen team). Tests in `TeamFindingTests` (twee nieuwe); nog geen scenario met twee teams tegen de echte
+  Workers, niet op telefoons. **Open keuze:** het meedoende team mag op die pagina alleen de partijen
+  invullen die het volgens SBN fluit (twee van de vier); de andere twee moeten van het team komen dat de
+  pagina maakte.
+
 ## 4.1 build 4 (29 november 2026, productiebuild, sinds 29 november in de App Store en Google Play)
 
 Geen nieuwe functies sinds build 3 behalve de testersknop "Teamwedstrijd opnieuw vanzelf aanmaken" (alleen in debug- en

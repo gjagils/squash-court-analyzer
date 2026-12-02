@@ -688,4 +688,56 @@ final class TeamFindingTests: XCTestCase {
         XCTAssertEqual(transport.count("POST", "/api/team"), 0, "no second live team match")
         XCTAssertTrue(TeamFinding.autoJoined(in: defaults).contains("keeslive2345"))
     }
+
+    // MARK: One page for both teams (4.2, 2 December 2026)
+
+    private func awayProgramme() -> [LeagueFixture] {
+        [LeagueFixture(id: fixture, date: day, home: "Bevo 3", away: "Squash City 2", score: nil,
+                       url: URL(string: "https://www.squashbondnederland.nl\(fixture)")!)]
+    }
+
+    @MainActor
+    func testOnTheMatchEveningTheOpponentsTeamMatchIsJoinedInsteadOfASecondPage() async throws {
+        let transport = FakeFindingTransport()
+        transport.stateHome = "Bevo 3"
+        transport.stateAway = "Squash City 2"
+        transport.lives = "[" + transport.listing(fixture: stored, liveId: "bevolive2345", writeKey: nil, own: false,
+                                                  teamName: "Bevo 3", starter: "Anna") + "]"
+        transport.roles["R3f3r33R3f3r33R3f3r33R3f3r33"] = "{\"role\":\"referee\",\"slots\":[2,3]}"
+        let matches = store()
+        let defaults = UserDefaults(suiteName: "auto-start-\(UUID().uuidString)")!
+        let started = await TeamFinding.startToday(context: context(transport), fixtures: awayProgramme(), ownTeamName: "Squash City 2",
+                                                   store: matches, live: live(transport), defaults: defaults,
+                                                   now: day.addingTimeInterval(-1800.0))
+        XCTAssertEqual(started?.outcome, TeamFindingOutcome.joined("Anna"))
+        XCTAssertEqual(started?.match.liveId, "bevolive2345")
+        XCTAssertTrue(started?.match.isOpponentCopy == true, "joined with the referee key")
+        XCTAssertEqual(started?.match.refereeSlots, [2, 3])
+        XCTAssertEqual(started?.match.ownSide, TeamSide.away)
+        XCTAssertEqual(transport.count("POST", "/api/team"), 0, "no second page")
+        XCTAssertEqual(TeamFinding.autoStarted(in: defaults), [stored])
+        let again = await TeamFinding.startToday(context: context(transport), fixtures: awayProgramme(), ownTeamName: "Squash City 2",
+                                                 store: matches, live: live(transport), defaults: defaults, now: day)
+        XCTAssertNil(again)
+    }
+
+    @MainActor
+    func testTheAwayTeamStartsAnHourLaterAndOurOwnPageGoesBeforeTheOpponents() async throws {
+        let transport = FakeFindingTransport()
+        let defaults = UserDefaults(suiteName: "auto-start-\(UUID().uuidString)")!
+        let early = await TeamFinding.startToday(context: context(transport), fixtures: awayProgramme(), ownTeamName: "Squash City 2",
+                                                 store: store(), live: live(transport), defaults: defaults,
+                                                 now: day.addingTimeInterval(-5400.0))
+        XCTAssertNil(early, "away: not yet an hour and a half before the start")
+        XCTAssertEqual(transport.count("POST", "/api/team"), 0)
+
+        // A teammate's page and the opponent's both exist: the teammate's is joined
+        transport.lives = "[" + transport.listing(fixture: stored, liveId: "bevolive2345", writeKey: nil, own: false, teamName: "Bevo 3")
+            + "," + transport.listing(fixture: stored, liveId: "keeslive2345", writeKey: "K33sK33sK33sK33sK33sK33s", own: true) + "]"
+        transport.roles["K33sK33sK33sK33sK33sK33s"] = "{\"role\":\"writer\"}"
+        let started = await TeamFinding.startToday(context: context(transport), fixtures: programme(), ownTeamName: "Squash City 2",
+                                                   store: store(), live: live(transport), defaults: defaults, now: day)
+        XCTAssertEqual(started?.match.liveId, "keeslive2345")
+        XCTAssertFalse(started?.match.isOpponentCopy == true)
+    }
 }

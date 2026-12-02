@@ -305,6 +305,10 @@ public enum TeamFinding {
     /// made by itself: the evening, with time to arrive and warm up
     public static let autoStartBefore: TimeInterval = 2.0 * 3600.0
     public static let autoStartAfter: TimeInterval = 3.0 * 3600.0
+    /// The away team starts an hour later (4.2, Gerd-Jan, 2 December 2026): the
+    /// home team usually has one by then, which the away team joins as the
+    /// opponent, so both teams end up on one page
+    public static let autoStartBeforeAway: TimeInterval = 1.0 * 3600.0
 
     public static func autoStarted(in defaults: UserDefaults = UserDefaults.standard) -> [String] {
         var fixtures: [String] = []
@@ -336,13 +340,14 @@ public enum TeamFinding {
     /// on this phone. A match that has one is noted, so deleting that team
     /// match later is not undone.
     static func autoStartFixture(fixtures: [LeagueFixture], matches: [TeamMatch], context: TeamFindingContext,
-                                 defaults: UserDefaults, now: Date) -> LeagueFixture? {
+                                 ownTeamName: String, defaults: UserDefaults, now: Date) -> LeagueFixture? {
         let noted = autoStarted(in: defaults)
         for fixture in fixtures {
             guard let normalized = normalizedFixture(fixture.id), fixture.score == nil,
                   league(of: normalized) == league(of: context.teamKey) else { continue }
             let fromStart = now.timeIntervalSince(fixture.date)
-            if fromStart < -autoStartBefore || fromStart > autoStartAfter { continue }
+            let before = TeamMatch.sameTeam(fixture.away, ownTeamName) ? autoStartBeforeAway : autoStartBefore
+            if fromStart < -before || fromStart > autoStartAfter { continue }
             if noted.contains(normalized) { continue }
             if CompetitionOverview.match(for: fixture, in: matches, among: fixtures) != nil {
                 noteStarted(fixture.id, in: defaults)
@@ -355,6 +360,7 @@ public enum TeamFinding {
 
     /// "De teamwedstrijd van vandaag staat vanzelf klaar": on the evening of a
     /// match of the programme the first phone of the team with an account
+    /// joins the opponent's team match for it when there is one (4.2), else
     /// makes the team match (`makeVisible`, for the team only) when no
     /// teammate has one; a teammate's is joined instead, and two phones at
     /// the same moment end up on one (`wasThereFirst`). The other phones join
@@ -365,8 +371,28 @@ public enum TeamFinding {
                                   store: any TeamMatchStore, live: TeamLive? = nil,
                                   defaults: UserDefaults = UserDefaults.standard, now: Date = Date()) async -> TeamFindingResult? {
         guard let all = try? await store.loadAll(),
-              let fixture = autoStartFixture(fixtures: fixtures, matches: all, context: context, defaults: defaults, now: now)
+              let fixture = autoStartFixture(fixtures: fixtures, matches: all, context: context, ownTeamName: ownTeamName,
+                                             defaults: defaults, now: now)
         else { return nil }
+        // One page for both teams (4.2, Gerd-Jan, 2 December 2026): when the
+        // opponent keeps this match already and our team has none, ours joins
+        // theirs with the referee key, so the partijen each team referees and
+        // the stand reach both teams. Our own team's page still goes first.
+        if let normalized = normalizedFixture(fixture.id),
+           let lives = try? await context.client.teamLives(token: context.token, fixtures: [normalized]) {
+            var ownExists = false
+            for listing in lives where listing.own && listing.fixture == normalized { ownExists = true }
+            if !ownExists {
+                for listing in lives where !listing.own && listing.fixture == normalized && listing.refereeKey != nil {
+                    guard let joined = try? await join(listing, ownTeamName: ownTeamName, fixtures: fixtures, store: store,
+                                                       live: live) else { continue }
+                    noteStarted(fixture.id, in: defaults)
+                    noteJoined(listing.liveId, in: defaults)
+                    TeamMatchSupport.noteChange()
+                    return TeamFindingResult(match: joined, outcome: TeamFindingOutcome.joined(listing.starterName))
+                }
+            }
+        }
         let match = TeamMatch.from(fixture: fixture, ownTeam: ownTeamName)
         guard let result = try? await makeVisible(match, context: context, store: store, live: live) else { return nil }
         noteStarted(fixture.id, in: defaults)

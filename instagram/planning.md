@@ -110,6 +110,39 @@ Gratis voor iPhone en Android, link in de bio.
 
 Eerste reactie (geplaatst): `Heb jij al een account gemaakt? 👇`
 
+## Reel: zo koppel je je team (voorbereid op 2 december 2026, nog niet opgenomen)
+
+Stand 2 december 2026: de teksten staan in `reel-kit/reel.html` (`team-koppelen`, vier momenten) en het
+onderschrift hieronder; de schermopname en dus de mp4 zijn er nog niet (voorbereid in een cloudsessie
+zonder simulator). Geen datum gepland.
+
+Opname (simulator iPhone 17 Pro Max, donker, een verse installatie zonder Mijn team; rustig tikken):
+
+1. Beginscherm met de kaart "Speel je competitie bij SBN?", tik op **Zoek je club**.
+2. Typ een deel van de clubnaam (minstens 3 letters), tik op **Zoek**, tik op de club.
+3. Onder "Kies je team:" tik op het team; er staat "Mijn team is nu …".
+4. Terug naar het beginscherm, waar Mijn team nu staat; even laten staan.
+
+Maken, met de tijden waarop moment 2, 3 en 4 in de opname beginnen en waar hij eindigt:
+
+```bash
+reel-kit/make_reel.sh team-koppelen video-raw/team-koppelen.mp4 <einde> <snelheid> "0 <t-zoek> <t-team> <t-beginscherm> <einde>" reel-team-koppelen/reel-team-koppelen.mp4
+```
+
+```
+Speel je competitie? Koppel je team 🏆
+
+Zoek je club, kies je team en Mijn team staat op je beginscherm: de stand, het programma en je teamleden vanzelf bij Spelers.
+
+Maak daarna een account en kies je eigen naam, dan komen je teamwedstrijden vanzelf in je app.
+
+Gratis voor iPhone en Android, link in de bio.
+
+#squash #squashnederland #squashcompetitie #squashteam #squashapp
+```
+
+Eerste reactie: `Bij welke club speel jij? 👇`
+
 ## Opnieuw maken
 
 - Reels: `reel-kit/make_reel.sh` (zie de uitleg bovenin het script); de teksten

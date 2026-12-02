@@ -115,7 +115,7 @@ Eerste reactie (geplaatst): `Heb jij al een account gemaakt? 👇`
 
 Geplaatst op 2 december 2026 via instagram.com (Gerd-Jan gaf akkoord), omslag het beeld "Mijn team staat
 op je beginscherm": https://www.instagram.com/reel/DgctJV4hc_m/ . Bestand
-`reel-team-koppelen/reel-team-koppelen.mp4` (23,3 s). De eerste reactie is nog niet geplaatst.
+`reel-team-koppelen/reel-team-koppelen.mp4` (23,3 s). De eerste reactie staat er sinds 2 december ook onder.
 
 - Opname: 2 december 2026, simulator iPhone 17 Pro Max (iOS 26.5), donker, verse installatie van de
   build van `main` (4.1), echte SBN-gegevens. Club **All Inn Squash** (gezocht op "All Inn"),
@@ -154,7 +154,7 @@ Gratis voor iPhone en Android, link in de bio.
 #squash #squashnederland #squashcompetitie #squashteam #squashapp
 ```
 
-Eerste reactie: `Bij welke club speel jij? 👇`
+Eerste reactie (geplaatst): `Bij welke club speel jij? 👇`
 
 ## Opnieuw maken
 

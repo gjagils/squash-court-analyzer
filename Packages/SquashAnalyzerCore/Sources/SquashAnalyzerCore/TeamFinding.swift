@@ -53,6 +53,12 @@ public enum TeamFindingOutcome: Equatable, Sendable {
     case joined(String)
 }
 
+/// A team match that moved to the opponent's page, and the page it left (no tuple: Skip)
+public struct TeamMerge: Sendable {
+    public let match: TeamMatch
+    public let previousLiveId: String
+}
+
 /// The team match after making it visible, and how (no tuple: Skip)
 public struct TeamFindingResult: Sendable {
     public let match: TeamMatch
@@ -399,6 +405,82 @@ public enum TeamFinding {
         if let liveId = result.match.liveId { noteJoined(liveId, in: defaults) }
         TeamMatchSupport.noteChange()
         return result
+    }
+
+    // MARK: Two pages become one (4.2, Gerd-Jan, 2 December 2026)
+
+    /// Both teams kept a page for the same SBN match (started at the same
+    /// moment, one made by hand, or an older app on the other side): the home
+    /// team's page stays and the away team's phones move to it, with the
+    /// referee key. What this phone filled in goes up where that page has
+    /// nothing yet; the own team's registration goes, so teammates follow on
+    /// their next round. A match with a partij being scored right now waits
+    /// for the next round, so the scorer keeps reaching its page. The away
+    /// team's own page is left to expire on the live Worker.
+    public static func mergeWithOpponent(context: TeamFindingContext, fixtures: [LeagueFixture], ownTeamName: String,
+                                         store: any TeamMatchStore, live: TeamLive? = nil,
+                                         defaults: UserDefaults = UserDefaults.standard, now: Date = Date()) async -> [TeamMerge] {
+        let live = live ?? TeamLive.shared
+        guard let all = try? await store.loadAll() else { return [] }
+        var candidates: [TeamMatch] = []
+        var asked: [String] = []
+        for match in all where match.isLive && !match.isOpponentCopy {
+            guard let normalized = normalizedFixture(match.fixtureId) else { continue }
+            var away = false
+            for fixture in fixtures where sameFixture(fixture.id, match.fixtureId) && fixture.score == nil
+                && abs(fixture.date.timeIntervalSince(now)) < 36.0 * 3600.0
+                && TeamMatch.sameTeam(fixture.away, ownTeamName) && !TeamMatch.sameTeam(fixture.home, ownTeamName) {
+                away = true
+            }
+            if !away { continue }
+            var scoring = false
+            for partij in match.partijen where partij.trackingMatchId != nil && !partij.isOver { scoring = true }
+            if scoring { continue }
+            candidates.append(match)
+            if !asked.contains(normalized) { asked.append(normalized) }
+        }
+        guard !candidates.isEmpty,
+              let lives = try? await context.client.teamLives(token: context.token, fixtures: asked) else { return [] }
+        var merged: [TeamMerge] = []
+        for match in candidates {
+            guard let normalized = normalizedFixture(match.fixtureId), let previous = match.liveId else { continue }
+            for listing in lives where !listing.own && listing.fixture == normalized && listing.refereeKey != nil
+                && listing.liveId != previous {
+                guard let moved = try? await moveToOpponent(match, listing: listing, context: context, store: store, live: live)
+                else { continue }
+                noteStarted(match.fixtureId, in: defaults)
+                noteJoined(listing.liveId, in: defaults)
+                merged.append(TeamMerge(match: moved, previousLiveId: previous))
+                break
+            }
+        }
+        if !merged.isEmpty { TeamMatchSupport.noteChange() }
+        return merged
+    }
+
+    /// Our team match takes the opponent's page with its referee key; what
+    /// was filled in here stays on this phone and goes up to empty partijen
+    static func moveToOpponent(_ match: TeamMatch, listing: TeamLiveListing, context: TeamFindingContext,
+                               store: any TeamMatchStore, live: TeamLive) async throws -> TeamMatch {
+        guard let key = listing.refereeKey else { throw TeamFindingError.noKey }
+        let access: TeamLiveAccess
+        let state: TeamLiveState
+        do {
+            access = try await live.verifyAccess(id: listing.liveId, key: key)
+            state = try await live.fetch(id: listing.liveId)
+        } catch {
+            throw TeamFindingError.gone
+        }
+        var plain = match
+        plain.clearLiveState()
+        var moved = plain.linked(to: state, invite: TeamInvite(id: listing.liveId, key: key))
+        moved.refereeSlots = access.slots
+        try await store.save(moved)
+        for partij in moved.partijen where partij.hasEntry && partij.fromLive != true && state.partijen[String(partij.slot)] == nil {
+            _ = await live.push(partij, in: moved)
+        }
+        await forget(match, context: context)
+        return moved
     }
 
     // MARK: At the start of a match (Gerd-Jan, 21 November 2026)

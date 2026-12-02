@@ -15786,6 +15786,96 @@
           }
         }
       }
+    },
+    "Samen met de tegenstander": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Together with the opponent"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samen met de tegenstander"
+          }
+        }
+      }
+    },
+    "Je kijkt mee met %@. Invullen kan hier niet meer.": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are following %@. Filling in is no longer possible here."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je kijkt mee met %@. Invullen kan hier niet meer."
+          }
+        }
+      }
+    },
+    "Eén pagina voor beide teams; je vult in wat jullie bijhouden": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One page for both teams; you fill in what you keep"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eén pagina voor beide teams; je vult in wat jullie bijhouden"
+          }
+        }
+      }
+    },
+    "Eén teampagina met %@. Jullie fluiten %@; invullen kan bij elke partij.": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One team page with %@. You referee %@; you can fill in every match."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eén teampagina met %@. Jullie fluiten %@; invullen kan bij elke partij."
+          }
+        }
+      }
+    },
+    "%@. Eén teampagina voor beide teams: jullie fluiten %@ en vullen in wat jullie bijhouden.": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. One team page for both teams: you referee %@ and fill in what you keep."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Eén teampagina voor beide teams: jullie fluiten %@ en vullen in wat jullie bijhouden."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

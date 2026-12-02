@@ -124,16 +124,20 @@ final class TeamFindingTests: XCTestCase {
         XCTAssertFalse(TeamFinding.canShare(other, context: context(transport)))
     }
 
-    func testTheOpponentWritesOnlyItsRefereedPartijen() {
+    func testTheOpponentWritesEveryPartijUntilTakenOff() {
         var match = ownMatch(side: TeamSide.away)
         match.liveId = "abcdefghjkmn"
         match.liveKey = "R3f3r33R3f3r33R3f3r33R3f3r33"
         match.refereeSlots = [2, 3]
         XCTAssertTrue(match.isOpponentCopy)
         XCTAssertTrue(match.mayWriteLive(2))
-        XCTAssertFalse(match.mayWriteLive(1))
-        XCTAssertNil(TeamTarget.make(team: match, slot: 1).liveId)
+        XCTAssertTrue(match.mayWriteLive(1), "since 4.2: one page for both teams")
+        XCTAssertEqual(TeamTarget.make(team: match, slot: 1).liveId, "abcdefghjkmn")
         XCTAssertEqual(TeamTarget.make(team: match, slot: 3).liveId, "abcdefghjkmn")
+        match.refereeSlots = []
+        XCTAssertFalse(match.mayWriteLive(2), "the owner took the opponent off")
+        XCTAssertNil(TeamTarget.make(team: match, slot: 2).liveId)
+        match.refereeSlots = [2, 3]
         match.clearLiveState()
         XCTAssertNil(match.refereeSlots)
         XCTAssertFalse(match.isLive)
@@ -234,7 +238,7 @@ final class TeamFindingTests: XCTestCase {
     }
 
     @MainActor
-    func testTheOpponentJoinsWithTheRefereeKeyAndSendsOnlyItsPartijen() async throws {
+    func testTheOpponentJoinsWithTheRefereeKeyAndSendsWhatItKeeps() async throws {
         let transport = FakeFindingTransport()
         transport.roles["R3f3r33R3f3r33R3f3r33R3f3r33"] = "{\"role\":\"referee\",\"slots\":[2,3]}"
         let offer = TeamLiveListing(fixture: stored, teamName: "Squash City 2", liveId: "keeslive2345", writeKey: nil,
@@ -256,10 +260,15 @@ final class TeamFindingTests: XCTestCase {
         let pushedOwn = await teamLive.push(match.partij(2), in: match)
         let pushedOther = await teamLive.push(match.partij(1), in: match)
         XCTAssertTrue(pushedOwn)
-        XCTAssertFalse(pushedOther)
+        XCTAssertTrue(pushedOther, "since 4.2 the opponent fills in every partij it keeps")
         await teamLive.pushAll(match)
-        XCTAssertEqual(transport.count("PUT", "/partij/1"), 0)
+        XCTAssertEqual(transport.count("PUT", "/partij/1"), 2)
         XCTAssertEqual(transport.count("PUT", "/partij/2"), 2)
+
+        // The owner took the opponent off: nothing goes up any more
+        match.refereeSlots = []
+        let pushedOff = await teamLive.push(match.partij(2), in: match)
+        XCTAssertFalse(pushedOff)
     }
 
     @MainActor
@@ -739,5 +748,77 @@ final class TeamFindingTests: XCTestCase {
                                                    store: store(), live: live(transport), defaults: defaults, now: day)
         XCTAssertEqual(started?.match.liveId, "keeslive2345")
         XCTAssertFalse(started?.match.isOpponentCopy == true)
+    }
+
+    @MainActor
+    func testTwoPagesBecomeOneTheAwayTeamMovesToTheHomeTeamsPage() async throws {
+        let transport = FakeFindingTransport()
+        transport.stateHome = "Bevo 3"
+        transport.stateAway = "Squash City 2"
+        transport.lives = "[" + transport.listing(fixture: stored, liveId: "bevolive2345", writeKey: nil, own: false,
+                                                  teamName: "Bevo 3", starter: "Anna")
+            + "," + transport.listing(fixture: stored, liveId: "ourlive23456", writeKey: "0urK3y0urK3y0urK3y0urK3y", own: true) + "]"
+        transport.roles["R3f3r33R3f3r33R3f3r33R3f3r33"] = "{\"role\":\"referee\",\"slots\":[1,4]}"
+        let matches = store()
+        var ours = TeamMatch.from(fixture: awayProgramme()[0], ownTeam: "Squash City 2")
+        ours.liveId = "ourlive23456"
+        ours.liveKey = "0urK3y0urK3y0urK3y0urK3y"
+        ours.liveOwnerKey = "0wn3r0wn3r0wn3r0wn3r0wn3r"
+        ours.liveTeamOnly = true
+        var filled = TeamPartij(slot: 2, ownPlayer: "Mo", opponentPlayer: "Piet")
+        XCTAssertTrue(filled.addGame(TeamGame(own: 11, their: 9)))
+        ours.update(filled)
+        try await matches.save(ours)
+        let defaults = UserDefaults(suiteName: "merge-\(UUID().uuidString)")!
+
+        let merged = await TeamFinding.mergeWithOpponent(context: context(transport), fixtures: awayProgramme(),
+                                                         ownTeamName: "Squash City 2", store: matches, live: live(transport),
+                                                         defaults: defaults, now: day)
+        XCTAssertEqual(merged.count, 1)
+        XCTAssertEqual(merged.first?.previousLiveId, "ourlive23456")
+        XCTAssertEqual(merged.first?.match.liveId, "bevolive2345")
+        XCTAssertTrue(merged.first?.match.isOpponentCopy == true)
+        XCTAssertNil(merged.first?.match.liveOwnerKey)
+        XCTAssertEqual(merged.first?.match.partij(2).games.count, 1, "what was filled in here stays")
+        XCTAssertEqual(transport.count("PUT", "/api/team/bevolive2345/partij/2"), 1, "and goes up to the page that stays")
+        XCTAssertEqual(transport.count("DELETE", "/me/team/lives"), 1, "our registration goes, so teammates follow")
+        let saved = try await matches.loadAll()
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.liveId, "bevolive2345")
+
+        // The next round: nothing left to merge
+        let again = await TeamFinding.mergeWithOpponent(context: context(transport), fixtures: awayProgramme(),
+                                                        ownTeamName: "Squash City 2", store: matches, live: live(transport),
+                                                        defaults: defaults, now: day)
+        XCTAssertTrue(again.isEmpty)
+    }
+
+    @MainActor
+    func testTheHomeTeamKeepsItsPageAndAPartijBeingScoredWaits() async throws {
+        let transport = FakeFindingTransport()
+        transport.lives = "[" + transport.listing(fixture: stored, liveId: "bevolive2345", writeKey: nil, own: false, teamName: "Bevo 3") + "]"
+        transport.roles["R3f3r33R3f3r33R3f3r33R3f3r33"] = "{\"role\":\"referee\",\"slots\":[2,3]}"
+        let defaults = UserDefaults(suiteName: "merge-\(UUID().uuidString)")!
+        // Home: stays
+        let home = store()
+        var ours = ownMatch()
+        ours.liveId = "ourlive23456"
+        ours.liveKey = "0urK3y0urK3y0urK3y0urK3y"
+        try await home.save(ours)
+        let stays = await TeamFinding.mergeWithOpponent(context: context(transport), fixtures: programme(), ownTeamName: "Squash City 2",
+                                                        store: home, live: live(transport), defaults: defaults, now: day)
+        XCTAssertTrue(stays.isEmpty)
+
+        // Away, but scoring a partij right now: next round
+        let away = store()
+        var scoring = TeamMatch.from(fixture: awayProgramme()[0], ownTeam: "Squash City 2")
+        scoring.liveId = "ourlive23456"
+        scoring.liveKey = "0urK3y0urK3y0urK3y0urK3y"
+        scoring.startTracking(slot: 1, matchId: "tracked", ownIsPlayer1: true, ownPlayer: "", opponentPlayer: "")
+        try await away.save(scoring)
+        let waits = await TeamFinding.mergeWithOpponent(context: context(transport), fixtures: awayProgramme(), ownTeamName: "Squash City 2",
+                                                        store: away, live: live(transport), defaults: defaults, now: day)
+        XCTAssertTrue(waits.isEmpty)
+        XCTAssertEqual(transport.count("GET", "/me/team/lives"), 0, "nothing asked")
     }
 }

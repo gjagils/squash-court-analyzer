@@ -129,7 +129,7 @@ struct TeamShareOptionsSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 labels(loc("Team"), match.isOpponentCopy
-                       ? loc("Je kijkt mee en vult in wat jullie fluiten")
+                       ? loc("Eén pagina voor beide teams; je vult in wat jullie bijhouden")
                        : loc("Je team en de tegenstander zien dit in de app"))
                 if match.isLive { onMark }
             }

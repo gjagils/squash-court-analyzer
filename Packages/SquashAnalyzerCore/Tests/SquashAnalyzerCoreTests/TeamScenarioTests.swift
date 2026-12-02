@@ -117,7 +117,8 @@ final class TeamScenarioTests: XCTestCase {
     private struct SignUp: Decodable { let idToken: String }
 
     /// A new account in the team, signed in on a new phone
-    private func phone(_ name: String, sbnPlayer: Int, existingToken: String? = nil) async throws -> (ScenarioPhone, String) {
+    private func phone(_ name: String, sbnPlayer: Int, existingToken: String? = nil, awayTeam: Bool = false) async throws -> (ScenarioPhone, String) {
+        let teamKey = awayTeam ? "\(league)/108" : self.teamKey
         var token = existingToken
         if token == nil {
             let url = URL(string: "\(authURL)/identitytoolkit.googleapis.com/v1/accounts:signUp?key=local-dev")!
@@ -132,7 +133,7 @@ final class TeamScenarioTests: XCTestCase {
                                                                               teamKey: teamKey, consent: true))
         }
         let context = TeamFindingContext(client: AccountClient(baseURL: accountURL, transport: transport), token: token!, teamKey: teamKey)
-        return (ScenarioPhone(name: name, context: context, liveURL: liveURL, teamName: home), token!)
+        return (ScenarioPhone(name: name, context: context, liveURL: liveURL, teamName: awayTeam ? away : home), token!)
     }
 
     private func teamMatch() -> TeamMatch {
@@ -359,6 +360,74 @@ final class TeamScenarioTests: XCTestCase {
         XCTAssertEqual(listed.count, 1)
         let twoMatches = try await two.matches()
         XCTAssertEqual(twoMatches.count, 1, "the second phone keeps its own team match, now on the first one's page")
+    }
+
+    // MARK: Both teams (4.2, Gerd-Jan, 2 December 2026)
+
+    private func programme(_ number: Int) -> [LeagueFixture] {
+        [LeagueFixture(id: "/league/\(league)/team-match/\(number)", date: Date().addingTimeInterval(1800.0), home: home, away: away,
+                       score: nil, url: URL(string: "https://www.squashbondnederland.nl/league/\(league)/team-match/\(number)")!)]
+    }
+
+    /// The home team's phone makes the team match on the evening; the away
+    /// team's phone joins it instead of making a second page, and fills in a
+    /// partij it does not referee
+    func testOnTheEveningBothTeamsEndUpOnOnePage() async throws {
+        let (ours, _) = try await phone("Thuis", sbnPlayer: 950)
+        let (theirs, _) = try await phone("Uit", sbnPlayer: 951, awayTeam: true)
+        let fixtures = programme(2001)
+        let made = await TeamFinding.startToday(context: ours.context, fixtures: fixtures, ownTeamName: home, store: ours.store,
+                                                live: ours.live, defaults: ours.defaults)
+        XCTAssertEqual(made?.outcome, TeamFindingOutcome.started)
+        let joined = await TeamFinding.startToday(context: theirs.context, fixtures: fixtures, ownTeamName: away, store: theirs.store,
+                                                  live: theirs.live, defaults: theirs.defaults)
+        XCTAssertEqual(joined?.outcome, TeamFindingOutcome.joined("Thuis"))
+        XCTAssertEqual(joined?.match.liveId, made?.match.liveId, "one page")
+        XCTAssertTrue(joined?.match.isOpponentCopy == true)
+        XCTAssertEqual(joined?.match.refereeSlots, [2, 3], "the away team referees E2 and E3")
+        XCTAssertEqual(joined?.match.ownSide, TeamSide.away)
+
+        // E1 is not theirs to referee, but they keep it: it reaches the page
+        var match = try XCTUnwrap(joined?.match)
+        var partij = TeamPartij(slot: 1, ownPlayer: "Wikus", opponentPlayer: "Niels")
+        XCTAssertTrue(partij.addGame(TeamGame(own: 11, their: 5)))
+        match.update(partij)
+        let pushed = await theirs.live.push(match.partij(1), in: match)
+        XCTAssertTrue(pushed)
+        let id = try XCTUnwrap(made?.match.liveId)
+        let state = try await page(ours, id: id) { state in state.partijen["1"] != nil }
+        XCTAssertEqual(state.partijen["1"]?.games.first, [5, 11], "home first on the page")
+    }
+
+    /// Both teams made a page (at the same moment, or by hand): the away
+    /// team's phone moves to the home team's page with what it filled in
+    func testTwoPagesOfBothTeamsBecomeOne() async throws {
+        let (ours, _) = try await phone("Thuis2", sbnPlayer: 952)
+        let (theirs, _) = try await phone("Uit2", sbnPlayer: 953, awayTeam: true)
+        let fixtures = programme(2002)
+        let homeMatch = TeamMatch.from(fixture: fixtures[0], ownTeam: home)
+        var awayMatch = TeamMatch.from(fixture: fixtures[0], ownTeam: away)
+        var filled = TeamPartij(slot: 4, ownPlayer: "Tim", opponentPlayer: "Kristian")
+        XCTAssertTrue(filled.addGame(TeamGame(own: 9, their: 11)))
+        awayMatch.update(filled)
+        let homeMade = try await TeamFinding.makeVisible(homeMatch, context: ours.context, store: ours.store, live: ours.live)
+        let awayMade = try await TeamFinding.makeVisible(awayMatch, context: theirs.context, store: theirs.store, live: theirs.live)
+        XCTAssertEqual(awayMade.outcome, TeamFindingOutcome.started, "the opponent's page is not looked at here")
+        XCTAssertNotEqual(awayMade.match.liveId, homeMade.match.liveId, "two pages")
+
+        let stays = await TeamFinding.mergeWithOpponent(context: ours.context, fixtures: fixtures, ownTeamName: home, store: ours.store,
+                                                        live: ours.live, defaults: ours.defaults)
+        XCTAssertTrue(stays.isEmpty, "the home team keeps its page")
+        let merged = await TeamFinding.mergeWithOpponent(context: theirs.context, fixtures: fixtures, ownTeamName: away,
+                                                         store: theirs.store, live: theirs.live, defaults: theirs.defaults)
+        XCTAssertEqual(merged.count, 1)
+        XCTAssertEqual(merged.first?.match.liveId, homeMade.match.liveId)
+        XCTAssertTrue(merged.first?.match.isOpponentCopy == true)
+        let id = try XCTUnwrap(homeMade.match.liveId)
+        let state = try await page(ours, id: id) { state in state.partijen["4"] != nil }
+        XCTAssertNotNil(state.partijen["4"], "what the away team filled in is on the page that stays")
+        let left = try await registrations(theirs)
+        XCTAssertTrue(left.filter { listing in listing.own }.isEmpty, "the away team's own registration is gone")
     }
 }
 #endif

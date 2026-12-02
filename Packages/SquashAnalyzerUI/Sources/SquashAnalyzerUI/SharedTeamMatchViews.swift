@@ -318,6 +318,7 @@ public struct SharedTeamMatchesView: View {
             await LiveFollow.shared.followJoined(started.match)
             await load()
         }
+        if let team, await TeamPagesMerge.run(context: context, team: team, store: store) { await load() }
         if !result.joined.isEmpty { await load() }
         offers = result.offers
     }
@@ -368,7 +369,7 @@ public struct SharedTeamMatchesView: View {
         guard let fixture else { return loc("\(teams). Kijk mee.") }
         let keepingSide: TeamSide = TeamMatch.sameTeam(fixture.away, offer.teamName) ? TeamSide.away : TeamSide.home
         let slots = TeamLiveCard.labels(TeamFinding.opponentRefereeSlots(keepingSide: keepingSide))
-        return loc("\(teams). Kijk mee en zet de partijen erop die jullie fluiten (\(slots)).")
+        return loc("\(teams). Eén teampagina voor beide teams: jullie fluiten \(slots) en vullen in wat jullie bijhouden.")
     }
 
     private func join(_ offer: TeamLiveListing) async {
@@ -1332,5 +1333,20 @@ extension View {
         #else
         return self.fullScreenCover(isPresented: isPresented, content: content)
         #endif
+    }
+}
+
+/// 4.2: both teams kept a page for the same match; the away team's phones move
+/// to the home team's, and the lock screen follows the page that stays
+@MainActor enum TeamPagesMerge {
+    static func run(context: TeamFindingContext, team: LeagueTeamSnapshot, store: any TeamMatchStore) async -> Bool {
+        let merged = await TeamFinding.mergeWithOpponent(context: context, fixtures: team.fixtures, ownTeamName: team.name,
+                                                         store: store)
+        for merge in merged {
+            let old = LiveFollowTarget(id: merge.previousLiveId, server: TeamLive.shared.baseURL, kind: "team")
+            if LiveFollow.shared.isFollowing(old) { await LiveFollow.shared.unfollow(old) }
+            await LiveFollow.shared.followJoined(merge.match)
+        }
+        return !merged.isEmpty
     }
 }

@@ -210,28 +210,29 @@ describe('team sessions', () => {
     expect((await call('GET', '/api/team/aaaaaaaaaaaa/verify', undefined, writeKey)).status).toBe(404);
   });
 
-  it('the referee key writes only the partijen the opponent referees (4.0)', async () => {
+  it('the referee key writes every partij since 4.2, until the owner takes the opponent off', async () => {
     const { id, writeKey, ownerKey, refereeKey } = (await call('POST', '/api/team', { ...header, refereeSlots: [3, 2] })).json;
     expect(refereeKey).toBeTruthy();
     expect([writeKey, ownerKey]).not.toContain(refereeKey);
     expect((await call('GET', `/api/team/${id}/verify`, undefined, refereeKey)).json).toEqual({ role: 'referee', slots: [2, 3] });
-    // Its own partijen, and their photos; not the others, not the header, not the end
+    // Every partij and its photos (one page for both teams); not the header, not the end
     expect((await call('PUT', `/api/team/${id}/partij/2`, partij, refereeKey)).status).toBe(204);
-    expect((await call('PUT', `/api/team/${id}/partij/1`, partij, refereeKey)).status).toBe(401);
-    expect((await call('PUT', `/api/team/${id}/partij/4/photos`, { p1: null, p2: null }, refereeKey)).status).toBe(401);
+    expect((await call('PUT', `/api/team/${id}/partij/1`, partij, refereeKey)).status).toBe(204);
+    expect((await call('PUT', `/api/team/${id}/partij/4/photos`, { p1: null, p2: null }, refereeKey)).status).toBe(204);
     expect((await call('PUT', `/api/team/${id}/partij/3/photos`, { p1: null, p2: null }, refereeKey)).status).toBe(204);
     expect((await call('PUT', `/api/team/${id}`, header, refereeKey)).status).toBe(401);
     expect((await call('DELETE', `/api/team/${id}`, undefined, refereeKey)).status).toBe(401);
     // The team key still writes every partij
     expect((await call('PUT', `/api/team/${id}/partij/3`, partij, writeKey)).status).toBe(204);
-    // The owner moves a partij back to the own team, or takes them all away
+    // The owner changes which partijen the opponent referees, or takes the opponent off
     expect((await call('PUT', `/api/team/${id}/referee`, { slots: [3] }, writeKey)).status).toBe(401);
     expect((await call('PUT', `/api/team/${id}/referee`, { slots: [5] }, ownerKey)).status).toBe(400);
     expect((await call('PUT', `/api/team/${id}/referee`, { slots: [3] }, ownerKey)).status).toBe(204);
-    expect((await call('PUT', `/api/team/${id}/partij/2`, partij, refereeKey)).status).toBe(401);
+    expect((await call('PUT', `/api/team/${id}/partij/2`, partij, refereeKey)).status).toBe(204);
     expect((await call('PUT', `/api/team/${id}/referee`, { slots: [] }, ownerKey)).status).toBe(204);
     expect((await call('GET', `/api/team/${id}/verify`, undefined, refereeKey)).json).toEqual({ role: 'referee', slots: [] });
     expect((await call('PUT', `/api/team/${id}/partij/3`, partij, refereeKey)).status).toBe(401);
+    expect((await call('PUT', `/api/team/${id}/partij/3/photos`, { p1: null, p2: null }, refereeKey)).status).toBe(401);
     // Viewers never see the key or the slots
     expect((await call('GET', `/api/team/${id}`)).text).not.toContain(refereeKey);
   });

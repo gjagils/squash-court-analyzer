@@ -36,7 +36,7 @@ struct TeamShareStatusRow: View {
 
     private var title: String {
         if !match.isLive { return loc("Alleen op deze telefoon") }
-        if match.isOpponentCopy { return loc("Meekijken als tegenstander") }
+        if match.isOpponentCopy { return loc("Samen met de tegenstander") }
         return match.isTeamOnly ? loc("Team") : loc("Live")
     }
 
@@ -46,9 +46,9 @@ struct TeamShareStatusRow: View {
             let keeping = match.ownSide == TeamSide.home ? match.away : match.home
             let slots = match.refereeSlots ?? []
             if slots.isEmpty {
-                return loc("Je kijkt mee met \(keeping). Jullie fluiten geen partijen.")
+                return loc("Je kijkt mee met \(keeping). Invullen kan hier niet meer.")
             }
-            return loc("Je kijkt mee met \(keeping). Jullie fluiten \(TeamLiveCard.labels(slots)): die partijen zet je op de teampagina.")
+            return loc("Eén teampagina met \(keeping). Jullie fluiten \(TeamLiveCard.labels(slots)); invullen kan bij elke partij.")
         }
         return match.isTeamOnly ? loc("Je team ziet dit in de app") : loc("Je team en kijkers met de link")
     }

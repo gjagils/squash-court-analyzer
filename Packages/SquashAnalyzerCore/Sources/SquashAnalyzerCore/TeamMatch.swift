@@ -683,11 +683,13 @@ public struct TeamMatch: Codable, Equatable, Identifiable, Sendable {
     /// 4.0: joined as the opponent, with the referee key
     public var isOpponentCopy: Bool { isLive && refereeSlots != nil }
 
-    /// Whether this phone may put this partij on the live page: every partij
-    /// of the own team's page, on the opponent's copy only the refereed ones
+    /// Whether this phone may put this partij on the live page: every partij,
+    /// also on the opponent's copy since 4.2 (Gerd-Jan, 2 December 2026: one
+    /// page for both teams, each fills in what it keeps), unless the owner took
+    /// the opponent off (no refereed partijen left)
     public func mayWriteLive(_ slot: Int) -> Bool {
         guard let slots = refereeSlots else { return true }
-        return slots.contains(slot)
+        return !slots.isEmpty && slot >= 1 && slot <= 4
     }
 
     /// The live state ends here (stopped, left, or gone on the server): all keys go

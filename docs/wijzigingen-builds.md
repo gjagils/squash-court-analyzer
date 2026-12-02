@@ -22,9 +22,27 @@ Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot 
   eerst is. Twee pagina's blijven mogelijk (tegelijk gestart, een 4.1-telefoon aan de andere kant, of met de
   hand aangemaakt via Nieuwe teamwedstrijd of de start van een partij: `makeVisible` kijkt alleen naar het
   eigen team). Tests in `TeamFindingTests` (twee nieuwe); nog geen scenario met twee teams tegen de echte
-  Workers, niet op telefoons. **Open keuze:** het meedoende team mag op die pagina alleen de partijen
-  invullen die het volgens SBN fluit (twee van de vier); de andere twee moeten van het team komen dat de
-  pagina maakte.
+  Workers, niet op telefoons.
+- **De tegenstander vult alle partijen in (keuze Gerd-Jan, 2 december 2026).** Op die ene pagina mag het meedoende
+  team elke partij invullen die het bijhoudt, niet alleen zijn fluitpartijen. Live-Worker: `maySlot` laat de
+  scheidssleutel elke partij (en foto's) schrijven zolang de eigenaar de tegenstander niet heeft uitgezet
+  (`refereeSlots` []); app: `mayWriteLive` idem. Apps vóór 4.2 schrijven met de scheidssleutel nog alleen hun
+  fluitpartijen, dus de server-wijziging verandert voor hen niets. Wie fluit blijft zichtbaar (Tegenstander
+  fluit), maar is geen schrijfgrens meer. Teksten bij de tegenstanderkopie aangepast ("Samen met de
+  tegenstander", "Eén teampagina met …").
+- **Twee pagina's worden vanzelf één (Gerd-Jan, 2 december 2026).** Hebben beide teams toch een eigen pagina
+  voor dezelfde wedstrijd, dan stappen de telefoons van het uitspelende team in de ronde van elke minuut over
+  naar die van het thuisteam (`TeamFinding.mergeWithOpponent`, `TeamPagesMerge` in de schermen). Wat de
+  telefoon had ingevuld gaat mee naar de partijen die op die pagina nog leeg zijn; is een partij op beide
+  pagina's ingevuld, dan houdt de telefoon zijn eigen versie en toont de pagina die van het thuisteam. De
+  eigen aanmelding bij het team gaat weg, zodat teamgenoten in hun volgende ronde volgen; de oude pagina loopt
+  na een dag vanzelf af. Wordt er op die telefoon net een partij geteld, dan wacht het samenvoegen tot de
+  volgende ronde. Het vergrendelscherm stapt mee over.
+- **Scheids en coach op dezelfde partij** (vraag Gerd-Jan): beide telefoons sturen hun stand naar dezelfde
+  partij; de laatste die stuurt staat op de pagina (de server houdt per partij één versie). De coachanalyse
+  blijft op de telefoon van de coach. Een regel "de scheids gaat voor" is er nog niet.
+- Handleiding (nl/en) bij de 4.2-release bijwerken: Meedoen is niet meer de enige weg naar de wedstrijd van de
+  tegenstander.
 
 ## 4.1 build 4 (29 november 2026, productiebuild, sinds 29 november in de App Store en Google Play)
 

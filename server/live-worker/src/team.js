@@ -8,7 +8,7 @@
 // scheduleIdleAlarm), nothing else is kept.
 //
 // 4.0 (docs/voorstel-teamwedstrijd-vinden-4.0.md): a session can carry a
-// referee key for the opponent, which writes only the partijen they referee
+// referee key for the opponent, which writes every partij since 4.2 (before: only the partijen they referee)
 // (`refereeSlots`, set by the owner), and a header with `clubScreen: false`
 // stays off the club screens until Live delen is on.
 //
@@ -103,10 +103,16 @@ export class TeamSession extends ViewerSession {
     return { role, slots: await this.refereeSlots() };
   }
 
-  /** May this key write this slot: the team key any, the referee key only its own */
+  /**
+   * May this key write this slot: the team key any. The referee key (the
+   * opponent) any as well since 4.2 (Gerd-Jan, 2 December 2026: one page for
+   * both teams, each fills in what it keeps), as long as the owner has not
+   * taken the opponent off (`refereeSlots` []). Apps before 4.2 still write
+   * only the refereed partijen with it.
+   */
   async maySlot(given, slot) {
     if (await this.keyEquals(given)) return true;
-    return (await this.refereeEquals(given)) && (await this.refereeSlots()).includes(slot);
+    return (await this.refereeEquals(given)) && (await this.refereeSlots()).length > 0;
   }
 
   /** The owner changes which partijen the opponent referees (none: []): 404, 401, 409 without a referee key, 204 */
@@ -213,11 +219,11 @@ export class TeamSession extends ViewerSession {
 
   // ---- Photos -------------------------------------------------------------------
 
-  /** The home and away thumbnail of a slot (Uint8Array or null each), team or owner key, or the referee key on its slots: 404, 401, 204 */
+  /** The home and away thumbnail of a slot (Uint8Array or null each), team or owner key, or the referee key (as `maySlot`): 404, 401, 204 */
   async setPhotos(given, slot, photo1, photo2) {
     const role = await this.role(given);
     if (role === 404 || role === 401) return role;
-    if (role === 'referee' && !(await this.refereeSlots()).includes(slot)) return 401;
+    if (role === 'referee' && !(await this.maySlot(given, slot))) return 401;
     const flags = (await this.ctx.storage.get('photoFlags')) || {};
     const version = ((await this.ctx.storage.get('photoVersion')) || 0) + 1;
     if (photo1) await this.ctx.storage.put(photoKey(slot, 1), photo1); else await this.ctx.storage.delete(photoKey(slot, 1));

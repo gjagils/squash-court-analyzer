@@ -259,6 +259,8 @@ public struct SharedLeagueTeamCard: View {
                    let started = await TeamFinding.startToday(context: context, fixtures: team.fixtures, ownTeamName: team.name, store: store) {
                     await LiveFollow.shared.followJoined(started.match)
                 }
+                // Two pages for one match (both teams): the away team moves to the home team's (4.2)
+                _ = await TeamPagesMerge.run(context: context, team: team, store: store)
                 if offer != result.offers.first { offer = result.offers.first }
             } else if offer != nil {
                 offer = nil

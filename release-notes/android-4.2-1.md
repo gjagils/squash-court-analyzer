@@ -1,0 +1,1 @@
+4.2 build 1: één teampagina voor beide teams. Heeft de tegenstander de teamwedstrijd van de avond al aangemaakt, dan doe je daaraan mee en kun je elke partij invullen die jullie bijhouden. Staan er toch twee pagina's, dan stapt het uitteam binnen een minuut vanzelf over naar die van het thuisteam en neemt mee wat het invulde.

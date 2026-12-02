@@ -12,7 +12,7 @@ SquashLevels-profielknop staat hieronder op de backlog, nog niet in een build.
 
 Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot in de lijst zodra hij begint ("bezig 7-5"), `WhatsNew.perBuild` uit, `scripts/ios_archive.py` (archief met Firebase-sleutel en controle), schermafbeeldingsscenario `team-match`, toestellentest-route voor 4.0.
 
-## Volgende build (4.2)
+## 4.2 build 1 (2 december 2026, naar TestFlight en Play-test)
 
 - **Eén teamwedstrijd voor beide teams (Gerd-Jan, 2 december 2026).** Sinds 4.1 maakten beide teams op de
   wedstrijdavond elk een eigen teamwedstrijd, waardoor de scheidsupdates van het ene team niet bij het andere
@@ -21,8 +21,8 @@ Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot 
   begint een uur later (vanaf 1 uur vóór de aanvang, `autoStartBeforeAway`), zodat het thuisteam meestal
   eerst is. Twee pagina's blijven mogelijk (tegelijk gestart, een 4.1-telefoon aan de andere kant, of met de
   hand aangemaakt via Nieuwe teamwedstrijd of de start van een partij: `makeVisible` kijkt alleen naar het
-  eigen team). Tests in `TeamFindingTests` (twee nieuwe); nog geen scenario met twee teams tegen de echte
-  Workers, niet op telefoons.
+  eigen team). Tests in `TeamFindingTests` en twee scenario's met beide teams tegen de lokale Workers
+  (`scripts/team-scenarios.sh`); nog niet op telefoons geprobeerd.
 - **De tegenstander vult alle partijen in (keuze Gerd-Jan, 2 december 2026).** Op die ene pagina mag het meedoende
   team elke partij invullen die het bijhoudt, niet alleen zijn fluitpartijen. Live-Worker: `maySlot` laat de
   scheidssleutel elke partij (en foto's) schrijven zolang de eigenaar de tegenstander niet heeft uitgezet

@@ -361,10 +361,23 @@ public struct SharedLeagueTeamCard: View {
             snapshot = nil
         }
         // The saved team as long as nothing can have changed (LeagueTeamRefresh)
-        guard LeagueTeamRefresh.isDue(snapshot, lastAttempt: LeagueTeamStorage.lastAttempt()) else { return }
-        LeagueTeamStorage.noteAttempt()
         loading = true
         errorMessage = nil
+        if !LeagueTeamRefresh.shouldFetch(link, cached: snapshot, lastAttempt: LeagueTeamStorage.lastAttempt()) {
+            // Nothing to show yet: another team was asked for less than a minute ago
+            // (a team chosen right after another one). Wait for the minute instead of
+            // showing "Team laden niet gelukt" while nothing went wrong.
+            guard snapshot == nil else {
+                loading = false
+                return
+            }
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard !Task.isCancelled else {
+                loading = false
+                return
+            }
+        }
+        LeagueTeamStorage.noteAttempt()
         do {
             let result = try await fetcher.fetch(link)
             LeagueTeamStorage.store(result)

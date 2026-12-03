@@ -556,6 +556,13 @@ public enum LeagueTeamRefresh {
         return settledInterval
     }
 
+    /// Whether Mijn team should be fetched now: a team of the test competition
+    /// always (it is made up in the app and asks SBN nothing), else `isDue`
+    public static func shouldFetch(_ link: LeagueTeamLink, cached: LeagueTeamSnapshot?, lastAttempt: Date?,
+                                   now: Date = Date()) -> Bool {
+        TestLeague.contains(link) || isDue(cached, lastAttempt: lastAttempt, now: now)
+    }
+
     /// Whether the saved team is worth fetching again
     public static func isDue(_ cached: LeagueTeamSnapshot?, lastAttempt: Date?, now: Date = Date()) -> Bool {
         var since = cached?.updatedAt ?? Date.distantPast

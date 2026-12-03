@@ -61,6 +61,13 @@ final class TestLeagueTests: XCTestCase {
         XCTAssertFalse(TestLeague.matches(search: "test"))
     }
 
+    func testATestTeamIsFetchedAtOnceAlsoRightAfterAnotherTeam() throws {
+        let now = Date()
+        XCTAssertTrue(LeagueTeamRefresh.shouldFetch(TestLeague.homeLink, cached: nil, lastAttempt: now.addingTimeInterval(-5), now: now))
+        let real = try LeagueTeamLink("https://sbn.toernooi.nl/league/E035D752-EA4C-446D-82CF-0016EFF20E6C/team/113")
+        XCTAssertFalse(LeagueTeamRefresh.shouldFetch(real, cached: nil, lastAttempt: now.addingTimeInterval(-5), now: now))
+    }
+
     func testTheTesterClockPretendsTheMatchIsHalfAnHourAway() {
         let real = date("2026-12-03 10:00")
         XCTAssertEqual(TesterClock.now(defaults: defaults, real: real), real)

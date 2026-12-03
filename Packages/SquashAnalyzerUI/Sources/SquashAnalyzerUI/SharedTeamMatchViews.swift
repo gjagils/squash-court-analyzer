@@ -309,6 +309,11 @@ public struct SharedTeamMatchesView: View {
             offers = []
             return
         }
+        // A page made before the account was complete is registered after all (4.2)
+        let leftovers = await TeamFinding.registerLeftovers(context: context, fixtures: team?.fixtures ?? [], store: store,
+                                                            now: TesterClock.now())
+        for left in leftovers { await LiveFollow.shared.followJoined(left.match) }
+        if !leftovers.isEmpty { await load() }
         let found = await TeamFinding.offers(context: context, fixtures: team?.fixtures ?? [], matches: matches,
                                              now: TesterClock.now())
         let result = await TeamFinding.joinOwn(found, ownTeamName: team?.name ?? "", fixtures: team?.fixtures ?? [], store: store)

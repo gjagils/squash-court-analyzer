@@ -15966,6 +15966,16 @@
           }
         }
       }
+    },
+    "Alleen via uitnodiging: maak je account af, dan vindt je team hem vanzelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation only: finish your account and your team will find it by itself"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

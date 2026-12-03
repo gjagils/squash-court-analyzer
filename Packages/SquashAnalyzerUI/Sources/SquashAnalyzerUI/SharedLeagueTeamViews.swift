@@ -247,6 +247,11 @@ public struct SharedLeagueTeamCard: View {
         }
         while !Task.isCancelled {
             if let context = await PlayerAccount.shared.teamFindingContext() {
+                // A page made before the account was complete is registered after all (4.2)
+                for left in await TeamFinding.registerLeftovers(context: context, fixtures: team.fixtures, store: store,
+                                                                now: TesterClock.now()) {
+                    await LiveFollow.shared.followJoined(left.match)
+                }
                 let matches = (try? await store.loadAll()) ?? []
                 let found = await TeamFinding.offers(context: context, fixtures: team.fixtures, matches: matches, now: TesterClock.now())
                 // Joining notes the change, which starts this task and the running match bar anew

@@ -409,6 +409,80 @@ public enum TeamFinding {
 
     // MARK: Two pages become one (4.2, Gerd-Jan, 2 December 2026)
 
+    /// "Aanmelden achteraf" (Gerd-Jan, 3 December 2026): a live team match this
+    /// phone started before its account was complete (or without a connection to
+    /// the account server) was never registered, so neither the team nor the
+    /// opponent found it. Once the account has a team, such a page of a match of
+    /// today or tomorrow is registered after all. When a teammate's page is there
+    /// already, this phone joins that one and stops its own. A partij being
+    /// scored waits for the next round. Returns the matches that joined a
+    /// teammate's page (the lock screen follows them).
+    public static func registerLeftovers(context: TeamFindingContext, fixtures: [LeagueFixture], store: any TeamMatchStore,
+                                         live: TeamLive? = nil, defaults: UserDefaults = UserDefaults.standard,
+                                         now: Date = Date()) async -> [TeamFindingResult] {
+        let live = live ?? TeamLive.shared
+        guard let all = try? await store.loadAll() else { return [] }
+        var candidates: [TeamMatch] = []
+        var asked: [String] = []
+        for match in all where match.isLiveOwner && !match.isOpponentCopy && canShare(match, context: context) {
+            guard let normalized = normalizedFixture(match.fixtureId) else { continue }
+            var soon = false
+            for fixture in fixtures where sameFixture(fixture.id, match.fixtureId) && fixture.score == nil
+                && abs(fixture.date.timeIntervalSince(now)) < 36.0 * 3600.0 {
+                soon = true
+            }
+            if !soon { continue }
+            candidates.append(match)
+            if !asked.contains(normalized) { asked.append(normalized) }
+        }
+        guard !candidates.isEmpty,
+              let lives = try? await context.client.teamLives(token: context.token, fixtures: asked) else { return [] }
+        var joined: [TeamFindingResult] = []
+        for match in candidates {
+            guard let normalized = normalizedFixture(match.fixtureId), let liveId = match.liveId,
+                  let writeKey = match.liveKey else { continue }
+            var registered = false
+            var teammate: TeamLiveListing? = nil
+            for listing in lives where listing.own && listing.fixture == normalized {
+                if listing.liveId == liveId { registered = true } else { teammate = listing }
+            }
+            if registered { continue }
+            var scoring = false
+            for partij in match.partijen where partij.trackingMatchId != nil && !partij.isOver { scoring = true }
+            if scoring { continue }
+            var replaces: String? = nil
+            if let teammate {
+                if let result = await joinInstead(match, listing: teammate, store: store, live: live) {
+                    noteStarted(match.fixtureId, in: defaults)
+                    joined.append(result)
+                    continue
+                }
+                // The teammate's live team match is gone: ours replaces it
+                replaces = teammate.liveId
+            }
+            let registration = TeamLiveRegistration(fixture: normalized, date: Int64(match.date.timeIntervalSince1970 * 1000.0),
+                                                    teamName: match.ownName, liveId: liveId, writeKey: writeKey,
+                                                    refereeKey: match.liveRefereeKey, replaces: replaces)
+            guard let answer = try? await context.client.registerTeamLive(token: context.token, registration) else { continue }
+            noteStarted(match.fixtureId, in: defaults)
+            if answer.wasThereFirst, let result = await joinInstead(match, listing: answer.listing, store: store, live: live) {
+                joined.append(result)
+            }
+        }
+        if !joined.isEmpty { TeamMatchSupport.noteChange() }
+        return joined
+    }
+
+    /// Our page goes, the teammate's is joined with what we filled in
+    static func joinInstead(_ match: TeamMatch, listing: TeamLiveListing, store: any TeamMatchStore,
+                            live: TeamLive) async -> TeamFindingResult? {
+        var plain = match
+        plain.clearLiveState()
+        guard let result = try? await joinOwn(listing, into: plain, store: store, live: live) else { return nil }
+        await live.stop(match)
+        return TeamFindingResult(match: result, outcome: TeamFindingOutcome.joined(listing.starterName))
+    }
+
     /// Both teams kept a page for the same SBN match (started at the same
     /// moment, one made by hand, or an older app on the other side): the home
     /// team's page stays and the away team's phones move to it, with the

@@ -32,6 +32,15 @@ Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot 
   Opnieuw tikken zet de echte tijd terug; na vier uur gaat dat vanzelf. Druk hem op beide telefoons. Werkt ook met
   een echt team, maar dan krijgen echte teamgenoten de meldingen.
 - Tests: `TestLeagueTests`, een scenario met beide testteams tegen de lokale Workers, een test in de account-Worker.
+- **Aanmelden achteraf (Gerd-Jan, 3 december 2026).** Een teamwedstrijd die een telefoon startte vóórdat het
+  account af was (of zonder verbinding met de accountserver), werd nooit aangemeld: het team en de tegenstander
+  vonden hem niet, en thuis en uit hielden elk een eigen pagina. Nu meldt de app zo'n eigen pagina alsnog aan zodra
+  het account een team heeft (`TeamFinding.registerLeftovers`, in beide rondes: Mijn team-kaart en het
+  teamwedstrijdenscherm), voor een wedstrijd binnen 36 uur zonder uitslag. Heeft een teamgenoot al een pagina, dan
+  doet deze telefoon daar mee en stopt de eigen pagina. Een partij die nog geteld wordt, wacht een ronde. Daarna
+  vindt de uitploeg de pagina en voegt de samenvoeging de twee pagina's samen. Tests: `TeamFindingLeftoverTests`.
+- **Melding bij een teamwedstrijd zonder account.** Op de statusregel van een eigen teamwedstrijd van het programma
+  staat zolang er geen account is: *Alleen via uitnodiging: maak je account af, dan vindt je team hem vanzelf*.
 
 ## 4.2 build 1 (2 december 2026, naar TestFlight en Play-test)
 

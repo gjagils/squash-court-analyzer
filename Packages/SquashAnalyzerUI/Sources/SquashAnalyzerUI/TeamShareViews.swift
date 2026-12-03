@@ -50,7 +50,18 @@ struct TeamShareStatusRow: View {
             }
             return loc("Eén teampagina met \(keeping). Jullie fluiten \(TeamLiveCard.labels(slots)); invullen kan bij elke partij.")
         }
+        // Started before the account was complete: the team cannot find it yet;
+        // once the account is there it is registered by itself (4.2)
+        if Self.waitsForAccount(match, account: PlayerAccount.shared) {
+            return loc("Alleen via uitnodiging: maak je account af, dan vindt je team hem vanzelf")
+        }
         return match.isTeamOnly ? loc("Je team ziet dit in de app") : loc("Je team en kijkers met de link")
+    }
+
+    static func waitsForAccount(_ match: TeamMatch, account: PlayerAccount) -> Bool {
+        guard Features.shared.playerAccount, match.isLiveOwner, !match.isOpponentCopy, match.fixtureId != nil else { return false }
+        if !account.isSignedIn { return true }
+        return account.profileChecked && account.profile == nil
     }
 
     var body: some View {

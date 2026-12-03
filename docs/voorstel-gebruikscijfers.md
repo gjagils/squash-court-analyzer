@@ -16,6 +16,14 @@ de Mac getest en gemerged worden. Het geheim
 afwijkt staat het in de README van de Worker (soorten `viewer-live`/`viewer-team`
 en `follower-live`/`follower-team`, kolom `test`).
 
+**Per team (3 december 2026)**: Gerd-Jan wil ook zien welke teams de app gebruiken.
+De Worker telt sindsdien bij een gestarte teamwedstrijd de volledige naam van het
+thuisteam per dag, in een eigen tabel `team_days` (alleen dag, soort, teamnaam, test
+en aantal; `teamRows` in `GET /api/stats`). Dat wijkt af van het voorstel hieronder,
+dat het teamnummer bewust wegliet: een team is een kleine groep, daarom staat het
+los van regio, taal en platform en staat het in het privacybeleid (nl en en,
+bijgewerkt 3 december 2026). Het weekrapport toont de teams onder de clubs.
+
 ## Wat de live-server nu al ziet
 
 De Worker (`server/live-worker`) krijgt bij `POST /api/live` de voornamen, de stand

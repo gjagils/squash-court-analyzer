@@ -9,7 +9,8 @@ info@squashanalyzer.com gestuurd (zie docs/weekrapport.md). Bronnen:
   CLOUDFLARE_API_TOKEN (Analytics: Read) en optioneel CLOUDFLARE_ZONE_ID.
 - De gebruikscijfers van de live-dienst (GET /api/stats, server/live-worker/src/stats.js).
   Vraagt STATS_KEY. Alleen tellingen per dag, niets persoonlijks. Daarin ook de
-  dagelijkse app-telling (3.1 en later, `appRows`, docs/voorstel-gebruikstelling-app.md).
+  dagelijkse app-telling (3.1 en later, `appRows`, docs/voorstel-gebruikstelling-app.md)
+  en de teamwedstrijden per thuisteam (`teamRows`, sinds 3 december 2026).
 
 Ontbreekt een sleutel, dan staat dat in het rapport en komt de rest gewoon.
 Per week wordt een snapshot in docs/stats/weekly/<einddatum>.json bewaard, zodat
@@ -160,7 +161,7 @@ def fetch_live(first_day, last_day, notes):
     url = f"{LIVE_URL}/api/stats?from={since.isoformat()}&to={last_day.isoformat()}"
     try:
         answer = http_json(url, headers={"Authorization": f"Bearer {key}"} if key else None)
-        return answer.get("rows") or [], answer.get("appRows") or []
+        return answer.get("rows") or [], answer.get("appRows") or [], answer.get("teamRows") or []
     except urllib.error.HTTPError as error:
         if error.code == 404:
             notes.append("Cijfers van de live-dienst ontbreken: de sleutel klopt niet of ontbreekt. Zet STATS_KEY als "
@@ -170,7 +171,7 @@ def fetch_live(first_day, last_day, notes):
             notes.append(f"Cijfers van de live-dienst konden niet worden opgehaald: HTTP {error.code}")
     except (urllib.error.URLError, ValueError) as error:
         notes.append(f"Cijfers van de live-dienst konden niet worden opgehaald: {error}")
-    return None, None
+    return None, None, None
 
 
 # ---------------------------------------------------------------- rekenen
@@ -215,7 +216,7 @@ def live_week(rows, bounds):
         kind["test" if r["test"] else "real"] += r["n"]
         if r["test"]:
             continue
-        if r["kind"] == "team" and r.get("club"):
+        if r["kind"] in ("team", "team-only") and r.get("club"):
             result["clubs"][r["club"]] = result["clubs"].get(r["club"], 0) + r["n"]
         if r["kind"] in ("live", "team"):
             result["platforms"][r["platform"]] = result["platforms"].get(r["platform"], 0) + r["n"]
@@ -223,6 +224,15 @@ def live_week(rows, bounds):
             result["regions"][region] = result["regions"].get(region, 0) + r["n"]
             result["languages"][r["lang"]] = result["languages"].get(r["lang"], 0) + r["n"]
     return result
+
+
+def team_week(team_rows, bounds):
+    """Teamwedstrijden per thuisteam in een week (`teamRows`, sinds 3 december 2026), zonder testteams."""
+    teams = {}
+    for r in team_rows or []:
+        if in_week(r["day"], bounds) and not r["test"] and r.get("team"):
+            teams[r["team"]] = teams.get(r["team"], 0) + r["n"]
+    return teams
 
 
 def app_week(app_rows, bounds):
@@ -306,7 +316,7 @@ def load_snapshots():
 
 # ---------------------------------------------------------------- rapport
 
-def render(end, site, rows, notes, snapshots, app_rows=None):
+def render(end, site, rows, notes, snapshots, app_rows=None, team_rows=None):
     now_b, before_b = week_bounds(end)
     site_now, site_before = site_week(site, now_b), site_week(site, before_b)
     live_now, live_before = live_week(rows, now_b), live_week(rows, before_b)
@@ -372,6 +382,9 @@ def render(end, site, rows, notes, snapshots, app_rows=None):
             lines.append(f"| {label} | {fmt(now_n)}{test_text} | {fmt(before_n)} | {diff_text(now_n, before_n)} |")
         lines.append("")
         lines.append(f"**Clubs** (teamwedstrijden): {top(live_now['clubs'])}")
+        teams = team_week(team_rows, now_b)
+        if teams:
+            lines.append(f"**Teams** (teamwedstrijden): {top(teams, limit=12)}")
         lines.append(f"**Regio's** (gestarte wedstrijden): {top(live_now['regions'])}")
         lines.append(f"**Platform**: {top(live_now['platforms'])} · **Taal**: {top(live_now['languages'])}")
         lines.append("")
@@ -428,12 +441,14 @@ def sample_data(end):
                                  "countries": {"Netherlands": base * 8, "Belgium": random.randint(0, 20), "Germany": random.randint(0, 8)}}
     site = {"days": days, "paths": [("/", 310), ("/handleiding/iphone.html", 88), ("/testen.html", 61), ("/privacy.html", 20)]}
     rows = []
+    team_rows = []
     for i in range(7 * WEEKS):
         day = (end - dt.timedelta(days=i)).isoformat()
         if i % 2 == 0:
             rows.append({"day": day, "kind": "live", "platform": "ios", "lang": "nl", "country": "NL", "region": "South Holland", "club": "", "test": 0, "n": 1 + (i % 3)})
         if i % 7 == 3:
             rows.append({"day": day, "kind": "team", "platform": "android", "lang": "nl", "country": "NL", "region": "South Holland", "club": "All Inn Squash", "test": 0, "n": 1})
+            team_rows.append({"day": day, "kind": "team", "team": "All Inn Squash 8", "test": 0, "n": 1})
             rows.append({"day": day, "kind": "viewer-team", "platform": "unknown", "lang": "nl", "country": "NL", "region": "South Holland", "club": "", "test": 0, "n": 9})
         if i % 5 == 1:
             rows.append({"day": day, "kind": "live", "platform": "unknown", "lang": "nl", "country": "NL", "region": "Utrecht", "club": "", "test": 1, "n": 1})
@@ -448,7 +463,7 @@ def sample_data(end):
         if i % 7 == 3:
             app_rows.append({"day": day, "kind": "app-competition", "platform": "ios", "version": "3.1", "lang": "nl", "country": "NL", "region": "South Holland", "n": 3})
             app_rows.append({"day": day, "kind": "app-first", "platform": "android", "version": "3.1", "lang": "en", "country": "BE", "region": "Flanders", "n": 1})
-    return site, rows, app_rows
+    return site, rows, app_rows, team_rows
 
 
 def main():
@@ -462,12 +477,12 @@ def main():
     now_b = week_bounds(end)[0]
     notes = []
     if args.sample:
-        site, rows, app_rows = sample_data(end)
+        site, rows, app_rows, team_rows = sample_data(end)
     else:
         site = fetch_cloudflare(now_b[0], end, notes)
-        rows, app_rows = fetch_live(now_b[0], end, notes)
+        rows, app_rows, team_rows = fetch_live(now_b[0], end, notes)
     snapshots = {} if args.sample else load_snapshots()
-    report = render(end, site, rows, notes, snapshots, app_rows)
+    report = render(end, site, rows, notes, snapshots, app_rows, team_rows)
     if not args.sample and not args.no_snapshot:
         save_snapshot(end, site_week(site, now_b), live_week(rows, now_b), app_week(app_rows, now_b))
     if args.out:

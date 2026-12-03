@@ -1,7 +1,8 @@
 // Usage counts of the live service (Gerd-Jan, 23 October 2026): how often a
 // live match or a live team match is started and how often viewers and lock
 // screen followers connect, per day, without anything that points to a
-// person: no IP addresses, no session ids, no names, no time finer than a day.
+// person: no IP addresses, no session ids, no player names, no time finer than a
+// day. Since 3 December 2026 also the home team of a team match, per day.
 // One Durable Object for the whole service, read with GET /api/stats and the
 // STATS_KEY secret. See docs/voorstel-gebruikscijfers.md.
 
@@ -23,6 +24,8 @@ const SAMPLE_PLAYERS = ['bob', 'wim'];
 const TEST_ONLY_PLAYERS = ['bombardino', 'whiskey'];
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TEXT_MAX = 40;
+/** The kinds counted per team: a started team match, on the club screens or not */
+export const TEAM_KINDS = ['team', 'team-only'];
 
 /** The `platform` an app (3.0.1 and later) sends with a new session: "ios", "android" or unknown (older apps) */
 export function cleanPlatform(value) {
@@ -37,6 +40,14 @@ export function clubName(team) {
   const trimmed = team.trim();
   const club = trimmed.replace(/(\s+[A-Za-z]?\d{1,2}[A-Za-z]?)+$/, '').trim();
   return (club || trimmed).slice(0, TEXT_MAX);
+}
+
+/**
+ * The home team of a team match as counted per day (3 December 2026): the name as the
+ * live service already cleaned it (validate.js, at most 60 characters), "" when there is none
+ */
+export function teamName(team) {
+  return typeof team === 'string' ? team.trim().slice(0, 60) : '';
 }
 
 /**
@@ -112,6 +123,11 @@ export class StatsCounter extends DurableObject {
       day TEXT NOT NULL, kind TEXT NOT NULL, platform TEXT NOT NULL, version TEXT NOT NULL,
       lang TEXT NOT NULL, country TEXT NOT NULL, region TEXT NOT NULL, n INTEGER NOT NULL,
       PRIMARY KEY (day, kind, platform, version, lang, country, region))`);
+    // Per team (3 December 2026): the home team of a started team match, per day. A table
+    // of its own, so a team is never crossed with platform, language or region.
+    this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS team_days (
+      day TEXT NOT NULL, kind TEXT NOT NULL, team TEXT NOT NULL, test INTEGER NOT NULL, n INTEGER NOT NULL,
+      PRIMARY KEY (day, kind, team, test))`);
   }
 
   /** One more of `kind` today. Unknown kinds are ignored; nothing here can fail the request. */
@@ -123,6 +139,22 @@ export class StatsCounter extends DurableObject {
       dayOf(), kind, cleanPlatform(fields.platform), fields.lang === 'en' ? 'en' : 'nl',
       cleanText(fields.country, 2), cleanText(fields.region), typeof fields.club === 'string' && fields.club ? fields.club.slice(0, TEXT_MAX) : '',
       fields.test ? 1 : 0);
+    const team = teamName(fields.team);
+    if (team && TEAM_KINDS.includes(kind)) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO team_days (day, kind, team, test, n) VALUES (?, ?, ?, ?, 1)
+         ON CONFLICT (day, kind, team, test) DO UPDATE SET n = n + 1`,
+        dayOf(), kind, team, fields.test ? 1 : 0);
+    }
+  }
+
+  /** The team rows of the days from..to (inclusive, YYYY-MM-DD; either may be missing), oldest first */
+  async teamRows(from, to) {
+    const first = DAY_PATTERN.test(from || '') ? from : '0000-00-00';
+    const last = DAY_PATTERN.test(to || '') ? to : '9999-99-99';
+    return this.ctx.storage.sql.exec(
+      `SELECT day, kind, team, test, n FROM team_days WHERE day >= ? AND day <= ?
+       ORDER BY day, kind, team, test`, first, last).toArray();
   }
 
   /** One more of an app kind today (`app`, `app-first`, `app-coach`, ...). Unknown kinds are ignored. */

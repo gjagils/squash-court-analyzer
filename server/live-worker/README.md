@@ -68,7 +68,13 @@ is reserve.
   Whiskey, of een team met "test" of "voorbeeld" in de naam. Geen namen,
   sessie-ids of IP-adressen, geen tijd fijner dan een dag, geen
   verwijdertermijn (het zijn getallen). Een mislukte telling faalt het verzoek
-  niet. Uitlezen: `GET /api/stats?from=2026-10-01&to=2026-10-31` met
+  niet. **Per team (sinds 3 december 2026)**: een eigen tabel
+  `team_days(day, kind, team, test, n)` telt bij `team` en `team-only` de
+  volledige thuisteamnaam ("All Inn Squash 8", zoals `validate.js` hem
+  opschoont, hoogstens 60 tekens), los van platform, taal, land en regio; de
+  tegenstander ook hier niet. `GET /api/stats` geeft die rijen als `teamRows`.
+  Bestaande rijen in `counts` zijn niet omgezet: per team bestaat pas vanaf
+  die dag. Uitlezen: `GET /api/stats?from=2026-10-01&to=2026-10-31` met
   `Authorization: Bearer <STATS_KEY>` (`npx wrangler secret put STATS_KEY`;
   zonder die secret bestaat het pad niet): `{ rows, totals }`, met per soort
   `real` en `test`. Bijvoorbeeld:

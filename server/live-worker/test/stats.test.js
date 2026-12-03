@@ -88,6 +88,22 @@ describe('usage counts', () => {
     expect(JSON.stringify(rows)).not.toContain('Squash Delft');
   });
 
+  it('counts a team match per home team, in its own rows', async () => {
+    const before = countOf((await stats()).json.teamRows, { kind: 'team', team: header.home, test: 0 });
+    expect((await call('POST', '/api/team', header)).status).toBe(201);
+    expect((await call('POST', '/api/team', { ...header, clubScreen: false })).status).toBe(201);
+    expect((await call('POST', '/api/team', { ...header, home: 'Voorbeeld 3' })).status).toBe(201);
+    const { teamRows } = (await stats()).json;
+    expect(countOf(teamRows, { kind: 'team', team: header.home, test: 0 })).toBe(before + 1);
+    expect(countOf(teamRows, { kind: 'team-only', team: header.home, test: 0 })).toBeGreaterThanOrEqual(1);
+    expect(countOf(teamRows, { kind: 'team', team: 'Voorbeeld 3', test: 1 })).toBe(1);
+    // Only the home team, and nothing but the day, the kind and the name
+    expect(JSON.stringify(teamRows)).not.toContain('Squash Delft');
+    expect(Object.keys(teamRows[0]).sort()).toEqual(['day', 'kind', 'n', 'team', 'test']);
+    const none = await stats('?from=2000-01-01&to=2000-01-02');
+    expect(none.json.teamRows).toEqual([]);
+  });
+
   it('counts viewers of a live match and of a team match', async () => {
     const liveBefore = countOf((await stats()).json.rows, { kind: 'viewer-live' });
     const teamBefore = countOf((await stats()).json.rows, { kind: 'viewer-team' });

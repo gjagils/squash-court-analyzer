@@ -249,7 +249,8 @@ async function handle(request, env) {
     if (!secret || bearer(request) !== secret) return send(404, 'Not found');
     const rows = await stats.rows(url.searchParams.get('from'), url.searchParams.get('to'));
     const appRows = await stats.appRows(url.searchParams.get('from'), url.searchParams.get('to'));
-    return send(200, { rows, appRows, totals: totalsOf(rows, appRows) });
+    const teamRows = await stats.teamRows(url.searchParams.get('from'), url.searchParams.get('to'));
+    return send(200, { rows, appRows, teamRows, totals: totalsOf(rows, appRows) });
   }
 
   // POST /api/app/day: the app (3.1 and later) reports at most once a day that it
@@ -389,7 +390,7 @@ async function handleTeam(request, env, config, parts, limiter, teamFor, count) 
       if (!(await limiter.register(`t:${newId}`))) return send(503, { error: 'Even geen ruimte voor nieuwe livewedstrijden' });
     }
     await count(team.clubScreen === false ? 'team-only' : 'team',
-      { platform: body.platform, lang, club: clubName(team.home), test: isTestTeam(team.home, team.away) });
+      { platform: body.platform, lang, club: clubName(team.home), team: team.home, test: isTestTeam(team.home, team.away) });
     const created = { id: newId, writeKey: key, ownerKey, url: `${baseUrl(request, config)}/t/${newId}` };
     if (referee) created.refereeKey = referee.key;
     return send(201, created);

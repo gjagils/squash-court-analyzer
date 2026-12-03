@@ -14,6 +14,13 @@ Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot 
 
 ## Volgende build (4.2 build 2)
 
+- **Gebruikscijfers per team (Gerd-Jan, 3 december 2026; alleen de live-Worker, geen app-wijziging).** De
+  telling van gestarte teamwedstrijden bewaarde alleen de club (teamnaam zonder nummer). Nu telt de Worker ook
+  per dag de volledige naam van het thuisteam, in een eigen tabel `team_days` (dag, soort `team`/`team-only`,
+  teamnaam, test, aantal), los van land, regio, taal en platform; de tegenstander niet. `GET /api/stats` geeft
+  dit als `teamRows`, `scripts/weekly-stats.py` toont een regel **Teams** onder **Clubs** (clubs tellen nu ook
+  `team-only` mee). Oude tellingen zijn niet om te zetten: per team bestaat vanaf de deploy. Privacybeleid nl en
+  en bijgewerkt (datum 3 december 2026). Geen releasenote: testers merken er niets van.
 - **Testcompetitie voor testers (Gerd-Jan, 3 december 2026).** Een teamavond kon alleen op een echte
   competitieavond worden getest, en echte teamgenoten kregen dan meldingen. Nu staat er bij Zoek je club voor
   testers (`Features.testerTools`, zoek op "test") een *Testcompetitie (alleen voor testers)* met twee nepteams,

@@ -309,12 +309,14 @@ public struct SharedTeamMatchesView: View {
             offers = []
             return
         }
-        let found = await TeamFinding.offers(context: context, fixtures: team?.fixtures ?? [], matches: matches)
+        let found = await TeamFinding.offers(context: context, fixtures: team?.fixtures ?? [], matches: matches,
+                                             now: TesterClock.now())
         let result = await TeamFinding.joinOwn(found, ownTeamName: team?.name ?? "", fixtures: team?.fixtures ?? [], store: store)
         for joined in result.joined { await LiveFollow.shared.followJoined(joined) }
         // On the match evening the team match is made by itself when nobody has one (27 November 2026)
         if result.joined.isEmpty, let team,
-           let started = await TeamFinding.startToday(context: context, fixtures: team.fixtures, ownTeamName: team.name, store: store) {
+           let started = await TeamFinding.startToday(context: context, fixtures: team.fixtures, ownTeamName: team.name, store: store,
+                                                      now: TesterClock.now()) {
             await LiveFollow.shared.followJoined(started.match)
             await load()
         }
@@ -420,7 +422,7 @@ public struct SharedTeamMatchesView: View {
     /// choice), a past one has no result at SBN
     private func openRow(_ fixture: LeagueFixture) -> some View {
         let own = team?.name ?? ""
-        let coming = fixture.date >= Date() || Calendar.current.isDate(fixture.date, inSameDayAs: Date())
+        let coming = fixture.date >= TesterClock.now() || Calendar.current.isDate(fixture.date, inSameDayAs: TesterClock.now())
         return Button { if coming { creating = true } } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -1341,7 +1343,7 @@ extension View {
 @MainActor enum TeamPagesMerge {
     static func run(context: TeamFindingContext, team: LeagueTeamSnapshot, store: any TeamMatchStore) async -> Bool {
         let merged = await TeamFinding.mergeWithOpponent(context: context, fixtures: team.fixtures, ownTeamName: team.name,
-                                                         store: store)
+                                                         store: store, now: TesterClock.now())
         for merge in merged {
             let old = LiveFollowTarget(id: merge.previousLiveId, server: TeamLive.shared.baseURL, kind: "team")
             if LiveFollow.shared.isFollowing(old) { await LiveFollow.shared.unfollow(old) }

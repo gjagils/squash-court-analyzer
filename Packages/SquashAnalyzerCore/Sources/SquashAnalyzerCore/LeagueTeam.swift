@@ -439,6 +439,8 @@ public struct LeagueTeamFetcher: Sendable {
     }
 
     public func fetch(_ link: LeagueTeamLink) async throws -> LeagueTeamSnapshot {
+        // The test competition is made up in the app (TestLeague.swift)
+        if let test = TestLeague.snapshot(for: link) { return test }
         let teamPage = try LeagueTeamParser.team(try await page(link.url), link: link)
         var result = teamPage.snapshot
         result.standings = try LeagueTeamParser.standings(try await page(teamPage.draw))

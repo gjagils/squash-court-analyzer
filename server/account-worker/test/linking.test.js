@@ -144,6 +144,26 @@ describe('the account', () => {
     }
   });
 
+  it('a team of the test competition can always be chosen, without opening the way to another real team', async () => {
+    const real = aTeam();
+    const { auth } = await newPlayer({ teamKey: aTeam() });
+    expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: real } })).json.teamKey).toBe(real);
+    const home = '7E57C0DE-0000-4000-8000-000000000001/1';
+    const away = '7E57C0DE-0000-4000-8000-000000000001/2';
+    // Just changed team, yet the test teams go
+    expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: home } })).json.teamKey).toBe(home);
+    expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: away } })).json.teamKey).toBe(away);
+    // Another real team still waits a day after the last real change
+    expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: aTeam() } })).json.teamKey).toBe(away);
+    const realNow = deps.now;
+    deps.now = () => realNow() + 25 * 60 * 60 * 1000;
+    try {
+      expect((await call('PATCH', '/api/v1/me', { auth, body: { teamKey: real } })).json.teamKey).toBe(real);
+    } finally {
+      deps.now = realNow;
+    }
+  });
+
   it('deleting takes what claims taught phones about the player', async () => {
     const team = aTeam();
     const coach = await newDevice();

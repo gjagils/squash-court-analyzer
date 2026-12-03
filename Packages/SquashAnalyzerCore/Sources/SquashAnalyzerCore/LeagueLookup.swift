@@ -103,11 +103,17 @@ extension LeagueTeamFetcher {
         let body = LeagueTeamFetcher.searchBody(query)
         guard body.count - 6 >= LeagueTeamFetcher.minimumSearch else { return [] }
         let url = URL(string: "https://sbn.toernooi.nl\(LeagueSeason.path)/LeagueHome/DoSearch")!
+        // Testers find the test competition too, also when SBN does not answer
+        if TestLeague.matches(search: query) {
+            let found = (try? LeagueTeamParser.clubs(try await page(url, form: body, fragment: false))) ?? []
+            return [TestLeague.club] + found
+        }
         return LeagueTeamParser.clubs(try await page(url, form: body, fragment: false))
     }
 
     /// The teams of a club in this season's competition
     public func teams(of club: LeagueClub) async throws -> [LeagueClubTeam] {
+        if club.id == TestLeague.clubID { return TestLeague.teams }
         guard LeagueTeamLink.isNumber(club.id) else { throw LeagueTeamError.invalidLink }
         let url = URL(string: "https://sbn.toernooi.nl\(LeagueSeason.path)/club/\(club.id)/GetTabContent/teams")!
         return LeagueTeamParser.clubTeams(try await page(url, form: nil, fragment: true))
@@ -115,7 +121,8 @@ extension LeagueTeamFetcher {
 
     /// The players on a team's page (the opponent's in a team match)
     public func players(of link: LeagueTeamLink) async throws -> [LeaguePlayer] {
-        try LeagueTeamParser.team(try await page(link.url), link: link).snapshot.players
+        if let test = TestLeague.snapshot(for: link) { return test.players }
+        return try LeagueTeamParser.team(try await page(link.url), link: link).snapshot.players
     }
 }
 

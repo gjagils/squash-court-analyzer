@@ -15876,6 +15876,96 @@
           }
         }
       }
+    },
+    "Doe alsof het wedstrijdavond is": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pretend it is match night"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doe alsof het wedstrijdavond is"
+          }
+        }
+      }
+    },
+    "Terug naar de echte tijd": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the real time"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terug naar de echte tijd"
+          }
+        }
+      }
+    },
+    "De app rekent alsof %@ over een half uur begint": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app acts as if %@ starts in half an hour"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De app rekent alsof %@ over een half uur begint"
+          }
+        }
+      }
+    },
+    "Koppel eerst Mijn team": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link My team first"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppel eerst Mijn team"
+          }
+        }
+      }
+    },
+    "Je volgende wedstrijd begint dan over een half uur": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your next match then starts in half an hour"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je volgende wedstrijd begint dan over een half uur"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

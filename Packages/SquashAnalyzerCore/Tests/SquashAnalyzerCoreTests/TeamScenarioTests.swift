@@ -117,8 +117,10 @@ final class TeamScenarioTests: XCTestCase {
     private struct SignUp: Decodable { let idToken: String }
 
     /// A new account in the team, signed in on a new phone
-    private func phone(_ name: String, sbnPlayer: Int, existingToken: String? = nil, awayTeam: Bool = false) async throws -> (ScenarioPhone, String) {
-        let teamKey = awayTeam ? "\(league)/108" : self.teamKey
+    private func phone(_ name: String, sbnPlayer: Int, existingToken: String? = nil, awayTeam: Bool = false,
+                       team: LeagueTeamSnapshot? = nil) async throws -> (ScenarioPhone, String) {
+        var teamKey = awayTeam ? "\(league)/108" : self.teamKey
+        if let team, let link = try? LeagueTeamLink(team.source.absoluteString) { teamKey = link.accountKey }
         var token = existingToken
         if token == nil {
             let url = URL(string: "\(authURL)/identitytoolkit.googleapis.com/v1/accounts:signUp?key=local-dev")!
@@ -133,7 +135,7 @@ final class TeamScenarioTests: XCTestCase {
                                                                               teamKey: teamKey, consent: true))
         }
         let context = TeamFindingContext(client: AccountClient(baseURL: accountURL, transport: transport), token: token!, teamKey: teamKey)
-        return (ScenarioPhone(name: name, context: context, liveURL: liveURL, teamName: awayTeam ? away : home), token!)
+        return (ScenarioPhone(name: name, context: context, liveURL: liveURL, teamName: team?.name ?? (awayTeam ? away : home)), token!)
     }
 
     private func teamMatch() -> TeamMatch {
@@ -428,6 +430,30 @@ final class TeamScenarioTests: XCTestCase {
         XCTAssertNotNil(state.partijen["4"], "what the away team filled in is on the page that stays")
         let left = try await registrations(theirs)
         XCTAssertTrue(left.filter { listing in listing.own }.isEmpty, "the away team's own registration is gone")
+    }
+
+    /// The test competition (TestLeague): Test Thuis and Test Uit on two phones on any
+    /// day, with the tester clock half an hour before the evening's match: the home
+    /// phone makes the team match, the away phone joins it
+    func testTheTestCompetitionGivesATeamEveningOnAnyDay() async throws {
+        // A day of its own per run; the registration is taken off at the end
+        let day = Date().addingTimeInterval(Double(Int.random(in: 3...13)) * 24.0 * 3600.0)
+        let homeTeam = try XCTUnwrap(TestLeague.snapshot(for: TestLeague.homeLink, now: day))
+        let awayTeam = try XCTUnwrap(TestLeague.snapshot(for: TestLeague.awayLink, now: day))
+        XCTAssertEqual(homeTeam.fixtures, awayTeam.fixtures, "one programme for both phones")
+        let evening = try XCTUnwrap(homeTeam.fixtures.first { fixture in Calendar.current.isDate(fixture.date, inSameDayAs: day) })
+        let pretended = evening.date.addingTimeInterval(-TesterClock.lead)
+        let (ours, _) = try await phone("TestThuis", sbnPlayer: 960, team: homeTeam)
+        let (theirs, _) = try await phone("TestUit", sbnPlayer: 961, team: awayTeam)
+
+        let made = await TeamFinding.startToday(context: ours.context, fixtures: homeTeam.fixtures, ownTeamName: homeTeam.name,
+                                                store: ours.store, live: ours.live, defaults: ours.defaults, now: pretended)
+        XCTAssertEqual(made?.outcome, TeamFindingOutcome.started)
+        let joined = await TeamFinding.startToday(context: theirs.context, fixtures: awayTeam.fixtures, ownTeamName: awayTeam.name,
+                                                  store: theirs.store, live: theirs.live, defaults: theirs.defaults, now: pretended)
+        XCTAssertEqual(joined?.outcome, TeamFindingOutcome.joined("TestThuis"))
+        XCTAssertEqual(joined?.match.liveId, made?.match.liveId, "one page")
+        if let match = made?.match { await TeamFinding.forget(match, context: ours.context) }
     }
 }
 #endif

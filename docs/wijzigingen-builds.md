@@ -12,6 +12,27 @@ SquashLevels-profielknop staat hieronder op de backlog, nog niet in een build.
 
 Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot in de lijst zodra hij begint ("bezig 7-5"), `WhatsNew.perBuild` uit, `scripts/ios_archive.py` (archief met Firebase-sleutel en controle), schermafbeeldingsscenario `team-match`, toestellentest-route voor 4.0.
 
+## Volgende build (4.2 build 2)
+
+- **Testcompetitie voor testers (Gerd-Jan, 3 december 2026).** Een teamavond kon alleen op een echte
+  competitieavond worden getest, en echte teamgenoten kregen dan meldingen. Nu staat er bij Zoek je club voor
+  testers (`Features.testerTools`, zoek op "test") een *Testcompetitie (alleen voor testers)* met twee nepteams,
+  *Test Thuis* en *Test Uit*, met elke dag een wedstrijd om 20:00 (Test Thuis thuis; het nummer van de wedstrijd
+  is de dag, `team-match/20261203`, dus elke avond is nieuw). De competitie bestaat alleen in de app
+  (`TestLeague.swift`, vaste UUID `7E57C0DE-0000-4000-8000-000000000001`): de app vraagt SBN er niets over. De
+  servers behandelen haar als elk ander team, dus teamwedstrijd, meldingen en vergrendelscherm blijven bij
+  accounts van die twee teams. De account-Worker laat een account altijd naar een testteam wisselen (zonder de
+  daglimiet, en zonder de tijd van de laatste echte wissel te verzetten: van test naar een ander echt team wacht
+  nog steeds een dag). Gebruik: iPhone met je account op Test Thuis, een tweede telefoon met een testaccount op
+  Test Uit. Let op: de Android-build uit de Play-test heeft geen testersopties; gebruik op Android een lokale
+  (debug)build.
+- **Doe alsof het wedstrijdavond is (testers).** In Instellingen, Delen en meldingen, *Voor testers*: de app rekent
+  alsof de volgende wedstrijd van Mijn team over een half uur begint (`TesterClock`), voor vanzelf aanmaken,
+  meedoen, het aanbod van teamwedstrijden en twee pagina's samenvoegen. Het wist ook "al vanzelf aangemaakt".
+  Opnieuw tikken zet de echte tijd terug; na vier uur gaat dat vanzelf. Druk hem op beide telefoons. Werkt ook met
+  een echt team, maar dan krijgen echte teamgenoten de meldingen.
+- Tests: `TestLeagueTests`, een scenario met beide testteams tegen de lokale Workers, een test in de account-Worker.
+
 ## 4.2 build 1 (2 december 2026, naar TestFlight en Play-test)
 
 - **Eén teamwedstrijd voor beide teams (Gerd-Jan, 2 december 2026).** Sinds 4.1 maakten beide teams op de

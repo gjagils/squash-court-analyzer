@@ -17,6 +17,8 @@ public struct ShareSettingsSection: View {
     @State private var showingFollow = false
     /// "Opnieuw vanzelf aanmaken" was tapped (testers)
     @State private var autoStartCleared = false
+    /// "Doe alsof het wedstrijdavond is" (testers): the match it pretends with, or nil
+    @State private var pretending: String? = nil
     /// "Je eigen wedstrijd": the iPhone shows the match being scored on the lock screen
     private let showsOwnMatch: Bool
 
@@ -84,6 +86,7 @@ public struct ShareSettingsSection: View {
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+                pretendRow
             }
 
             SettingsDivider()
@@ -100,6 +103,37 @@ public struct ShareSettingsSection: View {
             .buttonStyle(.plain)
             if showingInfo { info }
         }
+    }
+
+    /// "Doe alsof het wedstrijdavond is": the next match of Mijn team starts in half
+    /// an hour for the team-evening logic; tapped again, the real time is back
+    private var pretendRow: some View {
+        let active = pretending != nil || TesterClock.isActive()
+        let next = TesterClock.nextFixture(in: mijnTeamSnapshot()?.fixtures ?? [])
+        return Button {
+            if active {
+                TesterClock.reset()
+                pretending = nil
+            } else if let next {
+                TesterClock.pretend(start: next.date)
+                TeamFinding.clearAutoStarted()
+                pretending = next.home + " – " + next.away
+            }
+        } label: {
+            HStack(spacing: 10) {
+                labels(active ? loc("Terug naar de echte tijd") : loc("Doe alsof het wedstrijdavond is"),
+                       active ? String(format: loc("De app rekent alsof %@ over een half uur begint"),
+                                       pretending ?? (next.map { fixture in fixture.home + " – " + fixture.away } ?? ""))
+                           : (next == nil ? loc("Koppel eerst Mijn team") : loc("Je volgende wedstrijd begint dan over een half uur")),
+                       enabled: active || next != nil)
+                Spacer(minLength: 0)
+                AppSymbol(active ? "clock.arrow.circlepath" : "timer", size: 14,
+                          color: active ? SharedColors.support : SharedColors.accent)
+            }
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .disabled(!active && next == nil)
     }
 
     private func group(_ title: String) -> some View {

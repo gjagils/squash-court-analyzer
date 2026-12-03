@@ -248,7 +248,7 @@ public struct SharedLeagueTeamCard: View {
         while !Task.isCancelled {
             if let context = await PlayerAccount.shared.teamFindingContext() {
                 let matches = (try? await store.loadAll()) ?? []
-                let found = await TeamFinding.offers(context: context, fixtures: team.fixtures, matches: matches)
+                let found = await TeamFinding.offers(context: context, fixtures: team.fixtures, matches: matches, now: TesterClock.now())
                 // Joining notes the change, which starts this task and the running match bar anew
                 let result = await TeamFinding.joinOwn(found, ownTeamName: team.name, fixtures: team.fixtures, store: store)
                 // Taking part puts the team stand on the lock screen (while "Je teamwedstrijd" is on)
@@ -256,7 +256,8 @@ public struct SharedLeagueTeamCard: View {
                 // On the match evening the team match is made by itself when nobody of the
                 // team has one (Gerd-Jan, 27 November 2026); it shows as the running match
                 if result.joined.isEmpty,
-                   let started = await TeamFinding.startToday(context: context, fixtures: team.fixtures, ownTeamName: team.name, store: store) {
+                   let started = await TeamFinding.startToday(context: context, fixtures: team.fixtures, ownTeamName: team.name, store: store,
+                                                              now: TesterClock.now()) {
                     await LiveFollow.shared.followJoined(started.match)
                 }
                 // Two pages for one match (both teams): the away team moves to the home team's (4.2)
@@ -544,7 +545,7 @@ public struct SharedLeagueTeamDetailView: View {
         if let match {
             return { shareOnOpen = false; opened = match }
         }
-        let coming = fixture.date >= Date() || Calendar.current.isDate(fixture.date, inSameDayAs: Date())
+        let coming = fixture.date >= TesterClock.now() || Calendar.current.isDate(fixture.date, inSameDayAs: TesterClock.now())
         guard coming else { return nil }
         return { matchMessage = nil; creatingFor = fixture }
     }

@@ -67,7 +67,12 @@ func mijnTeamLinked() -> Bool {
 
 /// The name of Mijn team as last fetched; nil without a link or before the first fetch
 func mijnTeamName() -> String? {
+    mijnTeamSnapshot()?.name
+}
+
+/// Mijn team as last fetched; nil without a link or before the first fetch
+func mijnTeamSnapshot() -> LeagueTeamSnapshot? {
     let saved = UserDefaults.standard.string(forKey: LeagueTeamStorage.linkKey) ?? ""
     guard !saved.isEmpty, let link = try? LeagueTeamLink(saved) else { return nil }
-    return LeagueTeamStorage.cachedSnapshot(for: link)?.name
+    return LeagueTeamStorage.cachedSnapshot(for: link)
 }

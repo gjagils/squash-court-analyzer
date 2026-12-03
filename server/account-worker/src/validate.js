@@ -95,6 +95,13 @@ export function cleanFixture(value) {
   return match ? `/league/${match[1].toUpperCase()}/team-match/${match[2]}` : '';
 }
 
+/**
+ * The test competition of the app (TestLeague.swift): two made-up teams that
+ * only testers can choose, with a match every evening. No real players are in
+ * it, so switching to it is not limited (updateAccount).
+ */
+export const TEST_LEAGUE = '7E57C0DE-0000-4000-8000-000000000001';
+
 /** The league of a fixture or a team key, in capitals ('' when there is none) */
 export function leagueOf(value) {
   const match = /([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})/i.exec(value || '');

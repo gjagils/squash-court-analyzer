@@ -32,7 +32,7 @@
 import { randomText, sameText, sha256, verifyIdToken } from './auth.js';
 import { cors, mailChange, mailConfirm, mailReset, mailVerify } from './mail.js';
 import {
-  cleanFixture, cleanText, latestBirthYear, leagueOf, LIMITS, LIVE_ID_PATTERN, LIVE_KEY_PATTERN, readMatch, readPushToken,
+  cleanFixture, cleanText, latestBirthYear, leagueOf, LIMITS, TEST_LEAGUE, LIVE_ID_PATTERN, LIVE_KEY_PATTERN, readMatch, readPushToken,
 } from './validate.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -300,10 +300,14 @@ async function updateAccount(request, env, caller) {
       // cannot hop past every team for its live write key (docs/beveiligingscontrole.md, point 2).
       // Too soon: the team stays as it was and the rest goes through (the app sends the team
       // with every name change; followOwnTeam tries again later).
+      // A team of the test competition is always allowed and leaves the time of the
+      // last real change alone: going on to another real team waits a day as before.
       const now = deps.now();
-      const tooSoon = player.team_key && player.team_changed_at && player.team_changed_at > now - DAY;
+      const toTest = leagueOf(teamKey) === TEST_LEAGUE;
+      const tooSoon = !toTest && player.team_key && player.team_changed_at && player.team_changed_at > now - DAY;
       if (!tooSoon) {
-        steps.push(env.DB.prepare('UPDATE players SET team_key = ?, team_changed_at = ? WHERE id = ?').bind(teamKey, now, playerId));
+        steps.push(env.DB.prepare('UPDATE players SET team_key = ?, team_changed_at = ? WHERE id = ?')
+          .bind(teamKey, toTest ? (player.team_changed_at ?? null) : now, playerId));
       }
     }
   }

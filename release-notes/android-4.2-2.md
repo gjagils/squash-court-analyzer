@@ -1,0 +1,1 @@
+4.2 build 2: een teamwedstrijd die je startte voordat je account af was, wordt alsnog aangemeld zodra je account een team heeft, zodat je team en de tegenstander hem vinden. Zonder account zegt de app nu dat je teamwedstrijd alleen via uitnodiging te zien is.

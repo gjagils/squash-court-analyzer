@@ -316,7 +316,8 @@ public struct RefereeScoringView: View {
     }
 
     private func playerColumn(_ player: Player) -> some View {
-        let isServer = match.currentServer == player
+        // "Weet ik nog niet": nobody serves until the racket is spun
+        let isServer = match.currentServer == player && !match.firstServerOpen
         let color = player == .player1 ? SharedColors.accent : SharedColors.steelBlue
         return VStack(spacing: 8) {
             // Its full height: the label below must not squeeze the score box
@@ -335,7 +336,8 @@ public struct RefereeScoringView: View {
 
     /// Photo, name, service box and score box of a player
     private func columnTop(_ player: Player) -> some View {
-        let isServer = match.currentServer == player
+        // "Weet ik nog niet": nobody serves until the racket is spun
+        let isServer = match.currentServer == player && !match.firstServerOpen
         let color = player == .player1 ? SharedColors.accent : SharedColors.steelBlue
         let score = player == .player1 ? match.player1Score : match.player2Score
         let highlight = ServerHighlight(color: color, isServer: isServer)
@@ -414,7 +416,7 @@ public struct RefereeScoringView: View {
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(color.opacity(isServer ? 0.5 : 0.3), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .disabled(match.isGameOver)
+            .disabled(match.isGameOver || match.firstServerOpen)
             .accessibilityLabel(loc("Punt voor \(match.name(for: player))"))
             .padding(.horizontal, 10)
         }
@@ -453,19 +455,21 @@ public struct RefereeScoringView: View {
     }
 
     private func actionButton(_ title: String, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        // No let or stroke before the first server is chosen ("Weet ik nog niet")
+        let off = match.isGameOver || match.firstServerOpen
+        return Button(action: action) {
             Text(title)
                 .font(SharedFonts.system(13, weight: .bold, design: .rounded))
                 .tracking(1)
-                .foregroundColor(match.isGameOver ? SharedColors.textMuted : color)
+                .foregroundColor(off ? SharedColors.textMuted : color)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .background(color.opacity(match.isGameOver ? 0.04 : 0.12))
+                .background(color.opacity(off ? 0.04 : 0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(color.opacity(match.isGameOver ? 0.08 : 0.35), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(color.opacity(off ? 0.08 : 0.35), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .disabled(match.isGameOver)
+        .disabled(off)
     }
 
 

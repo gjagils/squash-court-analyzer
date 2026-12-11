@@ -30,6 +30,10 @@ public struct MatchSetupChoice: Equatable {
     /// with an account: the team match is shared with the team once the match
     /// has started (`TeamFinding.shareAtStart`)
     public var teamShareAtStart: Bool = false
+    /// "Weet ik nog niet" for who serves first (Gerd-Jan, 11 December 2026): the
+    /// racket is spun after the warm-up, so the first server is chosen on the
+    /// scoring screen; until then no rally can be scored
+    public var serverUnknown: Bool = false
 }
 
 public extension MatchSetupChoice {
@@ -117,6 +121,8 @@ public struct MatchSetupView: View {
     @State private var player2Pick: PlayerProfile? = nil
     @State private var pickingSlot: Int? = nil
     @State private var server = Player.player1
+    /// "Weet ik nog niet": who serves is chosen after the warm-up
+    @State private var serverUnknown = false
     /// Best of 1, 3 or 5; a partij of a team match is always best of 5
     @State private var bestOf = 5
     @State private var lateStart = false
@@ -371,12 +377,40 @@ public struct MatchSetupView: View {
                 serverButton(Player.player1, shownName1, SharedColors.accent)
                 serverButton(Player.player2, shownName2, SharedColors.steelBlue)
             }
+            unknownServerButton
         }
     }
 
+    /// The racket is often spun only after the warm-up: start now, choose later
+    private var unknownServerButton: some View {
+        let color = SharedColors.textSecondary
+        return Button { serverUnknown = true } label: {
+            HStack(spacing: 8) {
+                Circle()
+                    .stroke(color, lineWidth: 2)
+                    .frame(width: 18, height: 18)
+                    .overlay(Circle().fill(serverUnknown ? color : Color.clear).frame(width: 10, height: 10))
+                Text("Weet ik nog niet", bundle: textBundle)
+                    .font(SharedFonts.system(14, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .foregroundColor(serverUnknown ? SharedColors.textPrimary : color)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(SharedColors.tint(serverUnknown ? 0.10 : 0.04))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(SharedColors.tint(serverUnknown ? 0.3 : 0.1), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc("Weet ik nog niet wie eerst serveert"))
+    }
+
     private func serverButton(_ player: Player, _ name: String, _ color: Color) -> some View {
-        let selected = server == player
-        return Button { server = player } label: {
+        let selected = server == player && !serverUnknown
+        return Button {
+            server = player
+            serverUnknown = false
+        } label: {
             HStack(spacing: 8) {
                 Circle()
                     .stroke(color, lineWidth: 2)
@@ -856,6 +890,7 @@ public struct MatchSetupView: View {
         choice.isPractice = practice && team == nil && !prefilled
         choice.teamDeclined = declined && team == nil
         choice.teamShareAtStart = sharesAtStart
+        choice.serverUnknown = serverUnknown
         if team == nil && !prefilled {
             lastBestOf = bestOf
             lastPractice = practice

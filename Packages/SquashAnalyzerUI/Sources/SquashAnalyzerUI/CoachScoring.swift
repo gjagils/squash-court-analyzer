@@ -653,7 +653,7 @@ public struct CoachScoringView: View {
     }
 
     private func firstServerButton(_ player: Player, _ color: Color) -> some View {
-        let selected = game.currentServer == player
+        let selected = game.currentServer == player && !match.firstServerOpen
         let name = match.name(for: player)
         return Button {
             match.changeFirstServer(to: player)
@@ -701,6 +701,9 @@ public struct CoachScoringView: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+        // "Weet ik nog niet": first who serves, then the game
+        .disabled(match.firstServerOpen)
+        .opacity(match.firstServerOpen ? 0.4 : 1)
         .accessibilityLabel("Start game \(match.currentGameNumber)")
     }
 

@@ -12,6 +12,29 @@ SquashLevels-profielknop staat hieronder op de backlog, nog niet in een build.
 
 Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot in de lijst zodra hij begint ("bezig 7-5"), `WhatsNew.perBuild` uit, `scripts/ios_archive.py` (archief met Firebase-sleutel en controle), schermafbeeldingsscenario `team-match`, toestellentest-route voor 4.0.
 
+## Volgende build (na 4.2 build 2)
+
+Op 11 december 2026 in een cloudsessie gebouwd, **zonder Swift: nog niet gecompileerd en geen suite gedraaid**. Staat
+op de branch `claude/sweet-dirac-q7s1jx`, niet op `main`. Eerst op de Mac de suites draaien (Core met Skip, iOS,
+Android), dan naar `main`.
+
+- **Spelers van je vorige team niet meer "In mijn team" (melding Gerd-Jan, 11 december 2026):** na het wisselen van
+  team bleven de spelers van het oude team (bij Gerd-Jan testspelers) gemarkeerd, en dus bovenaan bij een partij
+  van een teamwedstrijd. `TeamRosterSync` onthoudt nu welke spelers hij voor een teamlink markeerde
+  (`teamRosterSyncedIds`); bij een andere teamlink verliezen die het vinkje, tenzij ze ook in het nieuwe team zitten.
+  Ze blijven in Spelers staan. Een vinkje dat je zelf zette blijft. Een installatie die al gewisseld is wordt één
+  keer hersteld: dan worden de vinkjes precies de spelers van het huidige team (een zelf gezet vinkje gaat die ene
+  keer verloren). Core-tests erbij (`TeamRosterSyncTests`).
+  *Releasenote:* Wissel je van team, dan staan de spelers van je vorige team niet meer bij Mijn team.
+- **Weet ik nog niet wie serveert (Gerd-Jan, 11 december 2026):** bij *Wie serveert eerst?* staat een derde keuze
+  *Weet ik nog niet*. De racket wordt vaak pas na het inspelen gedraaid, en zonder keuze kon je het scherm (en
+  *Start inspelen*) niet openen. Scheidsrechter: niemand staat als server aangegeven, beide spelers tonen
+  *Serveert eerst?*, en punten, let en stroke werken pas na die keuze (`RefereeMatch.firstServerOpen`). Coach:
+  geen speler geselecteerd boven START GAME 1, en START GAME wacht op de keuze (`Match.firstServerOpen`). Net als
+  het inspelen niet bewaard: wie de app halverwege sluit, krijgt bij hervatten weer een server (nog te wijzigen
+  tot de eerste rally). Core-tests erbij (`FirstServerTests`). Handleidingen nog bijwerken.
+  *Releasenote:* Weet je bij de start nog niet wie serveert? Kies *Weet ik nog niet* en kies na het inspelen.
+
 ## Volgende build (4.2 build 2)
 
 - **Gebruikscijfers per team (Gerd-Jan, 3 december 2026; alleen de live-Worker, geen app-wijziging).** De

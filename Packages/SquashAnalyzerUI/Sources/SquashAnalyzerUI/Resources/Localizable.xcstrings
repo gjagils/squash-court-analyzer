@@ -15976,6 +15976,42 @@
           }
         }
       }
+    },
+    "Weet ik nog niet": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't know yet"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weet ik nog niet"
+          }
+        }
+      }
+    },
+    "Weet ik nog niet wie eerst serveert": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't know yet who serves first"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weet ik nog niet wie eerst serveert"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

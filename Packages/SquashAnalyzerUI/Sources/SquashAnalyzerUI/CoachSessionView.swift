@@ -250,6 +250,8 @@ public struct CoachSessionView: View {
             player2Id: choice.player2Id.flatMap { UUID(uuidString: $0) },
             bestOf: choice.bestOf
         )
+        // "Weet ik nog niet": the first server is chosen above START GAME 1
+        fresh.firstServerOpen = choice.serverUnknown
         // Before the first point, so no badge is ever worked out for it
         PracticeMatches.shared.set(choice.isPractice, for: fresh.id)
         match = fresh

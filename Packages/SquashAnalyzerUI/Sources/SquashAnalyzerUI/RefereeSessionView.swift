@@ -220,6 +220,8 @@ public struct RefereeSessionView: View {
                                  player1GamesBefore: choice.player1GamesBefore, player2GamesBefore: choice.player2GamesBefore)
         fresh.player1Id = choice.player1Id.flatMap { UUID(uuidString: $0) }
         fresh.player2Id = choice.player2Id.flatMap { UUID(uuidString: $0) }
+        // "Weet ik nog niet": the first server is chosen on the scoring screen, after the warm-up
+        fresh.firstServerOpen = choice.serverUnknown
         // Before the first rally, so no badge is ever worked out for it
         PracticeMatches.shared.set(choice.isPractice, for: fresh.id)
         match = fresh

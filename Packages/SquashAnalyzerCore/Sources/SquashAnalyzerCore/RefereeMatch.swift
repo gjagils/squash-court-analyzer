@@ -85,6 +85,11 @@ public class RefereeMatch: Identifiable {
     public var warmupStartedAt: Date?
     /// When the last game ended, for the 2 minutes between games; nil once a rally is played
     public var intervalStartedAt: Date?
+    /// "Weet ik nog niet" at the setup (Gerd-Jan, 11 December 2026): the racket
+    /// is spun after the warm-up, so nobody serves yet and no rally can be
+    /// scored until `changeFirstServer` picks one. Like the warm-up only on this
+    /// screen, not saved: a resumed match has a server again (and can still change it).
+    public var firstServerOpen = false
 
     private var undoStack: [RefereeAction] = []
     /// Who served the first rally of this game, and from which box. Kept with
@@ -150,7 +155,7 @@ public class RefereeMatch: Identifiable {
     private func handOutSide(for player: Player) -> ServerSide { preferredSide(for: player) ?? .right }
 
     public func awardPoint(to scorer: Player, isStroke: Bool = false) {
-        guard !isGameOver else { return }
+        guard !isGameOver && !firstServerOpen else { return }
         if pointHistory.isEmpty {
             openingServer = currentServer
             openingSide = serverSide
@@ -174,7 +179,12 @@ public class RefereeMatch: Identifiable {
     }
 
     public func changeFirstServer(to player: Player) {
-        guard canChangeFirstServer, player != currentServer else { return }
+        guard canChangeFirstServer else { return }
+        if firstServerOpen {
+            firstServerOpen = false
+        } else if player == currentServer {
+            return
+        }
         currentServer = player
         serverSide = preferredSide(for: player) ?? ServerSide.right
         openingServer = nil
@@ -197,12 +207,16 @@ public class RefereeMatch: Identifiable {
         if player == .player1 { player1PreferredSide = side } else { player2PreferredSide = side }
     }
 
-    public func callLet() { lastDecision = RefereeDecision.letCall }
+    public func callLet() {
+        guard !firstServerOpen else { return }
+        lastDecision = RefereeDecision.letCall
+    }
 
     /// A stroke goes to the player it is awarded to (the striker who was hindered,
     /// WSF rule 8): that player gets the point. Set after the point: `awardPoint`
     /// clears the decision.
     public func callStroke(to player: Player) {
+        guard !firstServerOpen else { return }
         awardPoint(to: player, isStroke: true)
         lastDecision = RefereeDecision.stroke(player)
     }

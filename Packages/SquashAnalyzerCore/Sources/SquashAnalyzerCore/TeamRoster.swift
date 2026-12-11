@@ -125,10 +125,15 @@ public enum TeamBackup {
 
 /// Loads the players of Mijn team (the SBN team page) into Spelers, once per
 /// team link, and marks them "In mijn team". A name already in Spelers only
-/// gets the mark; nothing else of that player changes.
+/// gets the mark; nothing else of that player changes. With another team link
+/// the players of the previous team lose the mark (they stay in Spelers); a
+/// player you marked yourself keeps it.
 public enum TeamRosterSync {
     /// The team link (source URL) the players were last loaded for
     public static let syncedKey = "teamRosterSyncedFor"
+    /// The ids that sync marked for that link ("id1,id2"), so a new team link
+    /// knows which marks to take away. Missing on installs from before 11 December 2026.
+    public static let syncedIdsKey = "teamRosterSyncedIds"
 
     public static func needsSync(_ snapshot: LeagueTeamSnapshot, in defaults: UserDefaults = UserDefaults.standard) -> Bool {
         !snapshot.players.isEmpty && defaults.string(forKey: syncedKey) != snapshot.source.absoluteString
@@ -140,11 +145,15 @@ public enum TeamRosterSync {
     public static func run(_ snapshot: LeagueTeamSnapshot, store: any PlayerProfileStore,
                            in defaults: UserDefaults = UserDefaults.standard) async -> Int {
         guard needsSync(snapshot, in: defaults) else {
+            if !snapshot.players.isEmpty && defaults.string(forKey: syncedIdsKey) == nil {
+                await repair(snapshot, store: store, in: defaults)
+            }
             await linkAccounts(snapshot, store: store, in: defaults)
             return 0
         }
         guard var known = try? await store.loadPlayers() else { return 0 }
         var ids = TeamRoster.ids(in: defaults)
+        var teamIds: [String] = []
         var added = 0
         do {
             for incoming in snapshot.players {
@@ -159,16 +168,61 @@ public enum TeamRosterSync {
                     matchId = made.id
                     added += 1
                 }
-                if let matchId, !ids.contains(matchId) { ids.append(matchId) }
+                if let matchId, !teamIds.contains(matchId) { teamIds.append(matchId) }
             }
         } catch {
+            for id in teamIds where !ids.contains(id) { ids.append(id) }
             TeamRoster.replace(ids, in: defaults)
             return added
         }
+        ids = kept(ids, previous: previousIds(in: defaults, roster: ids), team: teamIds)
+        for id in teamIds where !ids.contains(id) { ids.append(id) }
         TeamRoster.replace(ids, in: defaults)
         defaults.set(snapshot.source.absoluteString, forKey: syncedKey)
+        defaults.set(TeamRoster.raw(teamIds), forKey: syncedIdsKey)
         await linkAccounts(snapshot, store: store, in: defaults)
         return added
+    }
+
+    /// The marks sync made for the previous team link. Before the first sync
+    /// there are none; an install from before `syncedIdsKey` does not know
+    /// them, so every mark counts as one (a mark set by hand is lost once).
+    static func previousIds(in defaults: UserDefaults, roster: [String]) -> [String] {
+        if defaults.string(forKey: syncedKey) == nil { return [] }
+        if let raw = defaults.string(forKey: syncedIdsKey) { return TeamRoster.parse(raw) }
+        return roster
+    }
+
+    /// The roster without the previous team's marks, except for players also in this team
+    static func kept(_ roster: [String], previous: [String], team: [String]) -> [String] {
+        var result: [String] = []
+        for id in roster {
+            var fromPrevious = false
+            for other in previous where other.lowercased() == id.lowercased() { fromPrevious = true }
+            var inTeam = false
+            for other in team where other.lowercased() == id.lowercased() { inTeam = true }
+            if !fromPrevious || inTeam { result.append(id) }
+        }
+        return result
+    }
+
+    /// Once, on an install that switched team before `syncedIdsKey` existed:
+    /// the marks become the players of the current team, so the players of an
+    /// earlier team are no longer "In mijn team". Makes no players.
+    @MainActor
+    static func repair(_ snapshot: LeagueTeamSnapshot, store: any PlayerProfileStore, in defaults: UserDefaults) async {
+        guard let known = try? await store.loadPlayers() else { return }
+        var teamIds: [String] = []
+        for incoming in snapshot.players {
+            let name = incoming.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if name.isEmpty { continue }
+            for player in known where TeamMatch.sameTeam(player.name, name) && !teamIds.contains(player.id) {
+                teamIds.append(player.id)
+            }
+        }
+        let ids = kept(TeamRoster.ids(in: defaults), previous: TeamRoster.ids(in: defaults), team: teamIds)
+        TeamRoster.replace(ids, in: defaults)
+        defaults.set(TeamRoster.raw(teamIds), forKey: syncedIdsKey)
     }
 
     /// 4.0: players in Spelers with the name of an SBN team player get linked

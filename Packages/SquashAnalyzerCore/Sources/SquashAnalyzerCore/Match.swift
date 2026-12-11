@@ -87,8 +87,17 @@ public class Match: Identifiable {
         currentGameIndex == 0 && games.count == 1 && !currentGame.isStarted && currentGame.points.isEmpty
     }
 
+    /// "Weet ik nog niet" at the setup (Gerd-Jan, 11 December 2026): START GAME
+    /// waits until the first server is chosen. Only on this screen, not saved.
+    public var firstServerOpen = false
+
     public func changeFirstServer(to player: Player) {
-        guard canChangeFirstServer, player != currentGame.currentServer else { return }
+        guard canChangeFirstServer else { return }
+        if firstServerOpen {
+            firstServerOpen = false
+        } else if player == currentGame.currentServer {
+            return
+        }
         matchStartingServer = player
         currentGame.assignStartingServer(player)
         updatedAt = Date()

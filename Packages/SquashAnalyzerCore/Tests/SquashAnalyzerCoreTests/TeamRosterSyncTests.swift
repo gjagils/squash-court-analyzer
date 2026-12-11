@@ -59,4 +59,41 @@ final class TeamRosterSyncTests: XCTestCase {
         let other = await TeamRosterSync.run(snapshot(["Piet"], link: "https://sbn.toernooi.nl/team/2"), store: store, in: defaults)
         XCTAssertEqual(other, 1)
     }
+
+    @MainActor
+    func testAnotherTeamLinkTakesTheMarkOffThePreviousTeamButNotOffAHandMark() async {
+        let defaults = defaults()
+        let store = MemoryStore()
+        await TeamRosterSync.run(snapshot(["Test Een", "Gedeeld"]), store: store, in: defaults)
+        // A player marked by hand stays in the team
+        let own = PlayerProfile(name: "Invaller")
+        store.players.append(own)
+        TeamRoster.replace(TeamRoster.ids(in: defaults) + [own.id], in: defaults)
+        await TeamRosterSync.run(snapshot(["Gedeeld", "Nieuw"], link: "https://sbn.toernooi.nl/team/2"), store: store, in: defaults)
+        var names: [String] = []
+        for id in TeamRoster.ids(in: defaults) {
+            for player in store.players where player.id == id { names.append(player.name) }
+        }
+        XCTAssertEqual(Set(names), Set(["Gedeeld", "Invaller", "Nieuw"]))
+        XCTAssertEqual(store.players.count, 4, "the previous team's players stay in Spelers")
+    }
+
+    @MainActor
+    func testAnInstallThatSwitchedBeforeTheFixIsRepairedOnce() async {
+        let defaults = defaults()
+        let old = PlayerProfile(name: "Testspeler")
+        let current = PlayerProfile(name: "Echte Speler")
+        let store = MemoryStore([old, current])
+        // As an older version left it: synced for team 2, the marks of team 1 still there, no synced ids
+        TeamRoster.replace([old.id, current.id], in: defaults)
+        defaults.set("https://sbn.toernooi.nl/team/2", forKey: TeamRosterSync.syncedKey)
+        let added = await TeamRosterSync.run(snapshot(["Echte Speler"], link: "https://sbn.toernooi.nl/team/2"), store: store, in: defaults)
+        XCTAssertEqual(added, 0)
+        XCTAssertEqual(TeamRoster.ids(in: defaults), [current.id])
+        XCTAssertEqual(store.players.count, 2)
+        // Only once: a hand mark afterwards stays
+        TeamRoster.replace([current.id, old.id], in: defaults)
+        await TeamRosterSync.run(snapshot(["Echte Speler"], link: "https://sbn.toernooi.nl/team/2"), store: store, in: defaults)
+        XCTAssertEqual(TeamRoster.ids(in: defaults), [current.id, old.id])
+    }
 }

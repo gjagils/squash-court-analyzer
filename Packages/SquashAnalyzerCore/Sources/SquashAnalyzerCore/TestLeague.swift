@@ -141,3 +141,46 @@ public enum TesterClock {
         fixtures.first { fixture in fixture.score == nil && fixture.date > real }
     }
 }
+
+/// The tester tools by hand (Gerd-Jan, 18 December 2026): Android cannot tell a
+/// Play test build from the store build, so tapping the version line in Over de
+/// app seven times turns the tester tools on for this phone (and seven times off
+/// again). Debug and TestFlight builds have them anyway (`builtIn`). They only act
+/// on this phone or in the closed-off test competition, so a curious user who
+/// finds the taps breaks nothing.
+@MainActor
+public enum TesterUnlock {
+    static let key = "testerToolsUnlocked"
+    /// Taps in a row it takes
+    public static let taps = 7
+    /// The longest pause between two taps of one row
+    static let pause = 1.5
+    /// Debug or TestFlight: on whatever the taps say
+    public static var builtIn = false
+    static var count = 0
+    static var lastTap = 0.0
+
+    public static func isUnlocked(defaults: UserDefaults = UserDefaults.standard) -> Bool {
+        defaults.bool(forKey: key)
+    }
+
+    /// Sets `Features.testerTools` from the build and the taps (at start-up and after a row)
+    public static func apply(defaults: UserDefaults = UserDefaults.standard) {
+        Features.shared.testerTools = builtIn || isUnlocked(defaults: defaults)
+    }
+
+    /// One tap on the version line. After the seventh in a row the tester tools
+    /// switch; the answer is whether they are on now, nil while counting.
+    public static func tap(defaults: UserDefaults = UserDefaults.standard, now: Date = Date()) -> Bool? {
+        let time = now.timeIntervalSince1970
+        count = time - lastTap <= pause ? count + 1 : 1
+        lastTap = time
+        guard count >= taps else { return nil }
+        count = 0
+        let on = !isUnlocked(defaults: defaults)
+        defaults.set(on, forKey: key)
+        if !on { TesterClock.reset(defaults: defaults) }
+        apply(defaults: defaults)
+        return Features.shared.testerTools
+    }
+}

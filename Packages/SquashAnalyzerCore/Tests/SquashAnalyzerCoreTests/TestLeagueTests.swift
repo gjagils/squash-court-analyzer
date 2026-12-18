@@ -99,4 +99,31 @@ final class TestLeagueTests: XCTestCase {
             XCTAssertEqual(fixture?.id, next.id, name)
         }
     }
+
+    func testSevenTapsInARowSwitchTheTesterToolsForThisPhone() {
+        TesterUnlock.builtIn = false
+        TesterUnlock.apply(defaults: defaults)
+        XCTAssertFalse(Features.shared.testerTools)
+        let start = Date(timeIntervalSince1970: 1_800_000_000.0)
+        // Six taps, a pause, then seven: only the second row counts
+        for index in 0..<6 { XCTAssertNil(TesterUnlock.tap(defaults: defaults, now: start.addingTimeInterval(Double(index)))) }
+        let later = start.addingTimeInterval(60.0)
+        for index in 0..<6 { XCTAssertNil(TesterUnlock.tap(defaults: defaults, now: later.addingTimeInterval(Double(index) * 0.5))) }
+        XCTAssertEqual(TesterUnlock.tap(defaults: defaults, now: later.addingTimeInterval(3.0)), true)
+        XCTAssertTrue(Features.shared.testerTools)
+        XCTAssertTrue(TesterUnlock.isUnlocked(defaults: defaults))
+        // Seven more: off again, and the pretended match evening goes too
+        TesterClock.pretend(start: later.addingTimeInterval(7200.0), defaults: defaults, real: later)
+        let again = later.addingTimeInterval(10.0)
+        var last: Bool? = nil
+        for index in 0..<7 { last = TesterUnlock.tap(defaults: defaults, now: again.addingTimeInterval(Double(index) * 0.5)) }
+        XCTAssertEqual(last, false)
+        XCTAssertFalse(Features.shared.testerTools)
+        XCTAssertNil(defaults.object(forKey: "testerClockOffset"))
+        // A TestFlight or debug build keeps them whatever the taps say
+        TesterUnlock.builtIn = true
+        TesterUnlock.apply(defaults: defaults)
+        XCTAssertTrue(Features.shared.testerTools)
+        TesterUnlock.builtIn = false
+    }
 }

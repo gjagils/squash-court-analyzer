@@ -8,6 +8,7 @@ import androidx.room.withTransaction
 import androidx.lifecycle.lifecycleScope
 import squash.analyzer.core.AppUsage
 import squash.analyzer.core.Features
+import squash.analyzer.core.TesterUnlock
 import squash.analyzer.core.ResultCard
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -180,8 +181,10 @@ class MainActivity : AppCompatActivity() {
         val aiCoach = if (Features.shared.aiCoach) AICoachContext(keyStore = KeystoreAPIKeyStore(this), client = AICoachClient(transport = HttpAICoachTransport())) else null
         // 4.0 behind a switch (docs/releaseplan-3x-4.0.md): -PsquashPlayerAccount=true
         Features.shared.playerAccount = BuildConfig.PLAYER_ACCOUNT
-        // Tools for testers in Instellingen: debug builds only, never a Play build
-        Features.shared.testerTools = BuildConfig.DEBUG
+        // Tools for testers in Instellingen: debug builds, or seven taps on the version
+        // line in Over de app (TesterUnlock; Play cannot tell a test build from the store build)
+        TesterUnlock.builtIn = BuildConfig.DEBUG
+        TesterUnlock.apply()
         if (Features.shared.playerAccount) {
             // The player account: its outgoing matches next to the team matches, the
             // refresh token and device key sealed with the Keystore

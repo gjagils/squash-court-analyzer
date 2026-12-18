@@ -12,7 +12,17 @@ SquashLevels-profielknop staat hieronder op de backlog, nog niet in een build.
 
 Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot in de lijst zodra hij begint ("bezig 7-5"), `WhatsNew.perBuild` uit, `scripts/ios_archive.py` (archief met Firebase-sleutel en controle), schermafbeeldingsscenario `team-match`, toestellentest-route voor 4.0.
 
-## Volgende build (4.2 build 2)
+## Volgende build (4.2 build 3)
+
+- **Testersopties met de hand aan (Gerd-Jan, 18 december 2026).** Android kan een build uit de Play-test niet
+  onderscheiden van de winkelbuild (zelfde bestand, zelfde installatiebron), dus de testersopties zaten alleen in
+  debugbuilds. Nu zet je ze op elke telefoon aan door in Instellingen, Over de app, zeven keer achter elkaar op de
+  regel met het versienummer te tikken (*Testersopties staan aan*); nog eens zeven keer zet ze uit en wist ook
+  "Doe alsof het wedstrijdavond is". Werkt op iPhone en Android, ook in de winkelversie; dat is onschuldig, want
+  de opties werken alleen op die telefoon of in de afgeschermde testcompetitie. Debug- en TestFlight-builds hebben
+  ze altijd (`TesterUnlock.builtIn`). Test: `TestLeagueTests`.
+
+## 4.2 build 2 (3 december 2026, naar TestFlight en Play-test)
 
 - **Gebruikscijfers per team (Gerd-Jan, 3 december 2026; alleen de live-Worker, geen app-wijziging).** De
   telling van gestarte teamwedstrijden bewaarde alleen de club (teamnaam zonder nummer). Nu telt de Worker ook

@@ -153,6 +153,7 @@ public struct AboutAppSection: View {
     let accountProviders: [AccountProviderSignIn]
     @State private var showingTour = false
     @State private var showingWhatsNew = false
+    @State private var testerNote: String? = nil
 
     public init(appVersion: String, manual: URL, accountProviders: [AccountProviderSignIn] = []) {
         self.appVersion = appVersion
@@ -180,6 +181,18 @@ public struct AboutAppSection: View {
                 .font(SharedFonts.system(12))
                 .foregroundColor(SharedColors.textMuted)
                 .padding(.top, 16)
+                // Seven taps: the tester tools on or off for this phone (TesterUnlock)
+                .onTapGesture {
+                    if let on = TesterUnlock.tap() {
+                        testerNote = on ? loc("Testersopties staan aan") : loc("Testersopties staan uit")
+                    }
+                }
+            if let testerNote {
+                Text(testerNote)
+                    .font(SharedFonts.system(12, weight: .semibold))
+                    .foregroundColor(SharedColors.support)
+                    .padding(.top, 6)
+            }
         }
         .trackedCover(isPresented: $showingTour) {
             SharedOnboardingView(manual: manual) { showingTour = false }

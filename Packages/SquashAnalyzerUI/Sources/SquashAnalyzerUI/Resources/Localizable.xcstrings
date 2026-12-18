@@ -15976,6 +15976,26 @@
           }
         }
       }
+    },
+    "Testersopties staan aan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester tools are on"
+          }
+        }
+      }
+    },
+    "Testersopties staan uit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester tools are off"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

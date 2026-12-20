@@ -5,7 +5,7 @@ import SquashAnalyzerCore
 /// volgen": the players, the points large, the games and the game scores; a
 /// team match shows the stand in games and its four partijen. Reads the live
 /// server every few seconds while it is open (`LiveScoreboard`), so it works
-/// with or without the match on the lock screen. The screen stays on.
+/// with or without the match on the lock screen.
 public struct SharedLiveScoreboardView: View {
     private let target: LiveFollowTarget
     /// After "Stoppen met volgen": back to the list
@@ -56,8 +56,6 @@ public struct SharedLiveScoreboardView: View {
         }
         .pageTitle(target.isTeam ? loc("Teamwedstrijd") : loc("Live wedstrijd"))
         .task { await board.run() }
-        .onAppear { ScreenAwake.set(true) }
-        .onDisappear { ScreenAwake.set(false) }
         .preferredColorScheme(SharedColors.preferredScheme)
     }
 

@@ -15,6 +15,7 @@ struct TeamScoreActivityWidget: Widget {
             TeamScoreLockScreenView(state: context.state, photos: TeamScorePhotos(teamId: context.attributes.teamId))
                 .activityBackgroundTint(LiveScoreColors.card)
                 .activitySystemActionForegroundColor(LiveScoreColors.textPrimary)
+                .widgetURL(context.attributes.followURL)
         } dynamicIsland: { context in
             let state = context.state
             let photos = TeamScorePhotos(teamId: context.attributes.teamId)
@@ -79,6 +80,7 @@ struct TeamScoreActivityWidget: Widget {
                     .minimumScaleFactor(0.7)
             }
             .keylineTint(LiveScoreColors.accent)
+            .widgetURL(context.attributes.followURL)
         }
     }
 }

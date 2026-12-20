@@ -156,5 +156,11 @@ final class LiveScoreAttributesTests: XCTestCase {
         }
         let own = LiveScoreAttributes(matchId: UUID().uuidString, server: "", isOwnMatch: true, startedAt: nil)
         XCTAssertNil(own.followURL)
+        let team = TeamScoreAttributes(teamId: "abcdefgh2345", server: "https://live.squashanalyzer.com")
+        XCTAssertEqual(team.followURL?.absoluteString, "squashanalyzer://volg#team/abcdefgh2345")
+        if let link = team.followURL?.absoluteString {
+            XCTAssertEqual(LiveFollowLink.parse(link),
+                           LiveFollowTarget(id: "abcdefgh2345", server: "https://live.squashanalyzer.com", kind: "team"))
+        }
     }
 }

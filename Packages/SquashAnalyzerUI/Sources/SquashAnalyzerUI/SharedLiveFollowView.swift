@@ -131,8 +131,23 @@ public struct SharedLiveFollowView: View {
             message = loc("Dit is geen live link van SquashAnalyzer. Kopieer de hele link uit het bericht.")
             return
         }
+        // Followed already (a tap on its card on the lock screen): only the scoreboard
+        if follow.isFollowing(target) {
+            text = ""
+            opened = target
+            return
+        }
         busy = true
         message = nil
+        // A match that is over gets no new card on the lock screen, only its scoreboard
+        let board = LiveScoreboard(target: target, transport: follow.transport)
+        await board.refresh()
+        if board.isFinished {
+            busy = false
+            text = ""
+            opened = target
+            return
+        }
         do {
             try await follow.follow(target)
             failed = false

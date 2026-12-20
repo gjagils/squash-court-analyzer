@@ -22,22 +22,28 @@ Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot 
   bezig is toont ook de punten. Volgen via een live link opent het scorebord meteen, ook als de telefoon het
   vergrendelscherm weigert (Live Activities of meldingen uit). Onderaan: de schakelaar *Op vergrendelscherm* en
   *Stoppen met volgen*; zet je de schakelaar uit, dan staat de wedstrijd na het sluiten niet meer in de lijst.
-  Het scherm blijft aan zolang het scorebord open is.
+  Een link naar een wedstrijd die al afgelopen is, opent alleen het scorebord met de eindstand (geen nieuwe kaart
+  op het vergrendelscherm). Het scherm blijft niet vanzelf aan: de telefoon dooft zoals ingesteld.
   **Hoe het werkt:** de app haalt de stand elke 2 seconden op met dezelfde `GET /api/live/:id` (team:
   `/api/team/:id`) als de kijkerspagina, na de eindstand elke 15 seconden (`LiveScoreboard` in Core); geen
   pushtoken nodig en de server is niet gewijzigd. Mislukt het ophalen, dan blijft de laatste stand staan met
-  *Geen verbinding*; is de sessie weg (Live stoppen), dan *Live delen is gestopt*. Spelersfoto's staan er niet op
+  *Geen verbinding* en probeert de app het na 4, 8, 16 en daarna elke 30 seconden opnieuw; is de sessie weg (Live
+  stoppen), dan *Live delen is gestopt* en stopt het ophalen. Het ophalen loopt zolang het scherm open is; op
+  Android pauzeert het niet zelf als de app naar de achtergrond gaat (het systeem bevriest de app dan na korte tijd). Spelersfoto's staan er niet op
   (letters), en kijkers in de app tellen niet mee in `viewer-live`/`viewer-team` van de gebruikscijfers: die telt
   alleen de stroom van de webpagina.
-  **Ingangen:** iPhone: de rij, de live link, en een tik op de kaart van een gevolgde losse wedstrijd op het
-  vergrendelscherm of in het Dynamic Island (`widgetURL`; niet bij je eigen wedstrijd en nog niet bij een
-  teamwedstrijd). Android: de rij en de live link; die link opende tot nu toe geen scherm (alleen een melding
+  **Ingangen:** iPhone: de rij, de live link, en een tik op de kaart van een gevolgde wedstrijd of teamwedstrijd
+  op het vergrendelscherm of in het Dynamic Island (`widgetURL` met de volglink; niet bij de wedstrijd die je zelf
+  telt). Ook wie aan de teamwedstrijd meedoet komt met die tik op het scorebord; staat er een coach- of
+  scheidsrechterscherm open, dan verschijnt het pas na het sluiten daarvan. Android: de rij en de live link; die link opende tot nu toe geen scherm (alleen een melding
   onderin) en opent nu *Wedstrijd volgen* met het scorebord (`LiveFollow.pendingLink`, de zeven `follow_*`-teksten
   in `strings.xml` zijn weg). Een tik op de Android-melding opent nog gewoon de app.
   Tests: `LiveScoreboardTests` (Core), `LiveScoreAttributesTests` (tiklink). Bekeken op de iPhone-simulator
   (donker en licht, losse en teamwedstrijd, live bijwerken, eindstand) en op de Android-emulator (licht, losse
   wedstrijd via een link met meldingen geweigerd), tegen de test-Worker `squash-live-dev`. Niet bekeken: de tik op
   het vergrendelscherm op een echt toestel, en de teamwedstrijd op Android.
+  **Bij de build nog doen:** de handleiding op de website (`website/handleiding/iphone.html` en `android.html`,
+  alinea "Kun je er niet bij zijn?") noemt het scorebord nog niet.
 - **Testersopties met de hand aan (Gerd-Jan, 18 december 2026).** Android kan een build uit de Play-test niet
   onderscheiden van de winkelbuild (zelfde bestand, zelfde installatiebron), dus de testersopties zaten alleen in
   debugbuilds. Nu zet je ze op elke telefoon aan door in Instellingen, Over de app, zeven keer achter elkaar op de

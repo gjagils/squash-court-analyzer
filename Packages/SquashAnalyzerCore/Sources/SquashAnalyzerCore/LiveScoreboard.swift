@@ -125,6 +125,8 @@ public final class LiveScoreboard {
     public static let interval: Double = 2.0
     /// The same once the match is finished (a corrected last rally still shows)
     public static let finishedInterval: Double = 15.0
+    /// The longest wait after reads that failed
+    public static let longestRetry: Double = 30.0
 
     public let target: LiveFollowTarget
     public var transport: (any LiveTransport)?
@@ -133,6 +135,8 @@ public final class LiveScoreboard {
     public private(set) var snapshot: LiveSnapshot? = nil
     /// A team match (`target.isTeam`)
     public private(set) var stand: TeamFollowStand? = nil
+    /// Reads that failed in a row
+    public private(set) var failures: Int = 0
 
     public init(target: LiveFollowTarget, transport: (any LiveTransport)? = nil) {
         self.target = target
@@ -161,8 +165,28 @@ public final class LiveScoreboard {
         return nil
     }
 
+    /// Seconds until the next read: 2 while the match is going, 15 once it is
+    /// finished, and 4, 8, 16, 30 after reads that failed in a row
+    public var nextDelay: Double {
+        if failures > 0 {
+            var delay = LiveScoreboard.interval
+            var step = 0
+            while step < failures && delay < LiveScoreboard.longestRetry {
+                delay = delay * 2.0
+                step += 1
+            }
+            return min(delay, LiveScoreboard.longestRetry)
+        }
+        return isFinished ? LiveScoreboard.finishedInterval : LiveScoreboard.interval
+    }
+
     /// One read of the live server
     public func refresh() async {
+        await read()
+        if phase == LiveScoreboardPhase.lost { failures += 1 } else { failures = 0 }
+    }
+
+    private func read() async {
         guard let transport, let url = URL(string: target.server + target.apiPath) else {
             phase = LiveScoreboardPhase.lost
             return
@@ -204,8 +228,7 @@ public final class LiveScoreboard {
         while !Task.isCancelled {
             await refresh()
             if isOver { return }
-            let seconds = isFinished ? LiveScoreboard.finishedInterval : LiveScoreboard.interval
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000.0))
+            try? await Task.sleep(nanoseconds: UInt64(nextDelay * 1_000_000_000.0))
         }
     }
 }

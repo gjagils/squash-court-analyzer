@@ -23,6 +23,17 @@ struct TeamScoreAttributes: ActivityAttributes {
     var teamId: String
     /// "https://live.squashanalyzer.com"
     var server: String
+
+    /// Where a tap on the lock screen or the Dynamic Island goes: the app's
+    /// scoreboard of this team match (squashanalyzer://volg#team/<id>, with
+    /// "@<host>" for another server than the default, as `LiveFollowTarget.appLink`)
+    var followURL: URL? {
+        guard !teamId.isEmpty else { return nil }
+        var link = "squashanalyzer://volg#team/" + teamId
+        let host = server.hasPrefix("https://") ? String(server.dropFirst(8)) : server
+        if !host.isEmpty && host != "live.squashanalyzer.com" { link += "@" + host }
+        return URL(string: link)
+    }
 }
 
 /// One partij, home player first (`p1`); names may be empty

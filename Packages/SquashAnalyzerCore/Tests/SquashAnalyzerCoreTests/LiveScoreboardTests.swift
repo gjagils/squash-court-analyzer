@@ -37,11 +37,24 @@ final class LiveScoreboardTests: XCTestCase {
         XCTAssertEqual(board.snapshot?.score, [4, 2])
         XCTAssertFalse(board.isOver)
 
-        // A server error is no end either
+        XCTAssertEqual(board.nextDelay, 4.0)
+
+        // A server error is no end either; the next read waits longer each time, up to 30 seconds
         transport.fails = false
         transport.status = 500
         await board.refresh()
         XCTAssertEqual(board.phase, LiveScoreboardPhase.lost)
+        XCTAssertEqual(board.nextDelay, 8.0)
+        await board.refresh()
+        await board.refresh()
+        await board.refresh()
+        XCTAssertEqual(board.nextDelay, 30.0)
+
+        // Back again: every 2 seconds
+        transport.status = 200
+        await board.refresh()
+        XCTAssertEqual(board.phase, LiveScoreboardPhase.live)
+        XCTAssertEqual(board.nextDelay, 2.0)
 
         // The session is gone: ended, with the last stand
         transport.status = 404

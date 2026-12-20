@@ -142,7 +142,13 @@ public struct SharedLiveFollowView: View {
             opened = target
         } catch {
             failed = true
-            message = (error as? LiveFollowError)?.message ?? LiveFollowError.noConnection.message
+            let problem = (error as? LiveFollowError) ?? LiveFollowError.noConnection
+            message = problem.message
+            // The lock screen is refused, but the match is there: the scoreboard needs no lock screen
+            if problem == LiveFollowError.notAllowed || problem == LiveFollowError.pushUnavailable
+                || problem == LiveFollowError.noPresenter {
+                opened = target
+            }
         }
         busy = false
     }

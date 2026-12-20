@@ -46,7 +46,8 @@ public struct SharedLiveScoreboardView: View {
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if follow.presenter != nil && !board.isOver {
+                    // A finished match is not put on the lock screen any more; one that is there can still be taken off
+                    if follow.presenter != nil && !board.isOver && (!board.isFinished || follow.isFollowing(target)) {
                         lockScreen
                     }
                 }

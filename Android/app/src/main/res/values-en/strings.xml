@@ -53,15 +53,6 @@
     <string name="channel_alerts_description">An alert when a game or match is won, and at the result of a match you follow</string>
     <string name="notification_league">League</string>
     <string name="notification_stop">Stop</string>
-
-    <!-- Following a match from a link (MainActivity) -->
-    <string name="follow_started">You\'re following the match on your lock screen</string>
-    <string name="follow_started_title">You\'re following %1$s on your lock screen</string>
-    <string name="follow_not_found">This match has already finished</string>
-    <string name="follow_not_allowed">Notifications are off for SquashAnalyzer</string>
-    <string name="follow_no_connection">No connection</string>
-    <string name="follow_push_unavailable">This server can\'t send notifications (yet)</string>
-    <string name="follow_failed">Can\'t follow right now</string>
     <string name="newer_app_title">Can\'t open link</string>
     <string name="newer_app_update">%1$s Update the app in Google Play.</string>
     <string name="newer_app_store">Go to Google Play</string>

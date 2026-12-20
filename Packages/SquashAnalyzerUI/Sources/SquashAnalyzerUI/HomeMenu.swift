@@ -918,6 +918,13 @@ public struct AndroidHomeView: View {
                 }) { welcomeSeen() }
             }
         }
+        // A live link that was opened: Wedstrijd volgen follows it and shows its scoreboard
+        .sheet(isPresented: Binding(get: { LiveFollow.shared.pendingLink != nil },
+                                    set: { open in if !open { LiveFollow.shared.pendingLink = nil } })) {
+            if let link = LiveFollow.shared.pendingLink {
+                SharedLiveFollowView(initialLink: link) { LiveFollow.shared.pendingLink = nil }
+            }
+        }
         // 4.0: a match someone shared for your account ("Stuur naar speler")
         .sheet(isPresented: Binding(get: { PlayerAccount.shared.pendingClaim != nil },
                                     set: { open in if !open { PlayerAccount.shared.pendingClaim = nil } })) {

@@ -96,6 +96,8 @@ paar van deze regels. Bij een nieuwe valkuil: voeg hem hier toe.
   dan het scherm en viel links weg (rondleiding, 11 oktober). Laat de grens weg op telefoonschermen.
 - **`PresentationRoot(defaultColorScheme:)` in `MainActivity`** bepaalt de bovenbalk en Material-
   vlakken; het moet de keuze in de app volgen (`AppTheme`), niet alleen het systeem.
+- **`.accessibilityElement(children:)` bestaat niet in SkipUI** (de macOS-voorbouw faalt al, 20 december 2026,
+  scorebord): gebruik `.readAsOne(label)` uit `MatchResultOverlay.swift`.
 - **Titels naast knoppen**: `.lineLimit(1)` + `.minimumScaleFactor(…)`.
 - **iOS-only code**: `#if os(iOS) && !SKIP` (de Android-build draait eerst `swift build`
   voor macOS). `.keyboardType` bestaat in SkipUI: `#if os(iOS) || SKIP`.

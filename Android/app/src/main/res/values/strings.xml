@@ -57,15 +57,6 @@
     <string name="channel_alerts_description">Een melding als een game of partij gewonnen is en bij de uitslag van een wedstrijd die je volgt</string>
     <string name="notification_league">Competitie</string>
     <string name="notification_stop">Stoppen</string>
-
-    <!-- Following a match from a link (MainActivity) -->
-    <string name="follow_started">Je volgt de wedstrijd op je vergrendelscherm</string>
-    <string name="follow_started_title">Je volgt %1$s op je vergrendelscherm</string>
-    <string name="follow_not_found">Deze wedstrijd is al afgelopen</string>
-    <string name="follow_not_allowed">Meldingen staan uit voor SquashAnalyzer</string>
-    <string name="follow_no_connection">Geen verbinding</string>
-    <string name="follow_push_unavailable">Deze server kan (nog) geen meldingen sturen</string>
-    <string name="follow_failed">Volgen lukt nu niet</string>
     <string name="newer_app_title">Link niet te openen</string>
     <string name="newer_app_update">%1$s Werk de app bij in Google Play.</string>
     <string name="newer_app_store">Naar Google Play</string>

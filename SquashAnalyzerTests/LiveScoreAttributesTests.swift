@@ -141,4 +141,20 @@ final class LiveScoreAttributesTests: XCTestCase {
         LiveScorePhotoStore.removeAll(except: [])
         XCTAssertNil(LiveScorePhotoStore.image(matchId: id, player: 1))
     }
+
+    /// A tap on a followed match opens its scoreboard; the match this phone scores has no link
+    func testAFollowedMatchLinksToItsScoreboardAndAnOwnMatchDoesNot() {
+        let followed = LiveScoreAttributes(matchId: "abcdefgh2345", server: "https://live.squashanalyzer.com",
+                                           isOwnMatch: false, startedAt: nil)
+        XCTAssertEqual(followed.followURL?.absoluteString, "squashanalyzer://volg#abcdefgh2345")
+        let dev = LiveScoreAttributes(matchId: "abcdefgh2345", server: "https://squash-live-dev.gerdjan.workers.dev",
+                                      isOwnMatch: false, startedAt: nil)
+        XCTAssertEqual(dev.followURL?.absoluteString, "squashanalyzer://volg#abcdefgh2345@squash-live-dev.gerdjan.workers.dev")
+        if let link = dev.followURL?.absoluteString {
+            XCTAssertEqual(LiveFollowLink.parse(link),
+                           LiveFollowTarget(id: "abcdefgh2345", server: "https://squash-live-dev.gerdjan.workers.dev"))
+        }
+        let own = LiveScoreAttributes(matchId: UUID().uuidString, server: "", isOwnMatch: true, startedAt: nil)
+        XCTAssertNil(own.followURL)
+    }
 }

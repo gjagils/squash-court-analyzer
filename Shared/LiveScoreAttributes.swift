@@ -44,6 +44,18 @@ struct LiveScoreAttributes: ActivityAttributes {
     var isOwnMatch: Bool
     /// Start of the match timer in the header, when known
     var startedAt: Date?
+
+    /// Where a tap on the lock screen or the Dynamic Island goes: the app's
+    /// scoreboard of this followed match (squashanalyzer://volg#<id>, with
+    /// "@<host>" for another server than the default, as `LiveFollowTarget.appLink`).
+    /// nil for the match this phone is scoring: the tap just opens the app.
+    var followURL: URL? {
+        guard !isOwnMatch, !matchId.isEmpty else { return nil }
+        var link = "squashanalyzer://volg#" + matchId
+        let host = server.hasPrefix("https://") ? String(server.dropFirst(8)) : server
+        if !host.isEmpty && host != "live.squashanalyzer.com" { link += "@" + host }
+        return URL(string: link)
+    }
 }
 
 /// The badge on the right of the header

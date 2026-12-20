@@ -321,10 +321,11 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        // A live match to follow on the lock screen (https://squashanalyzer.com/volg/#<id>, squashanalyzer://volg#<id>)
+        // A live match to follow (https://squashanalyzer.com/volg/#<id>, squashanalyzer://volg#<id>): the home
+        // screen opens Wedstrijd volgen with it, which follows the match and shows its scoreboard
         if (LiveFollowLink.isFollowLink(link)) {
             val target = LiveFollowLink.parse(link)
-            if (target == null) showNewerAppNeeded() else followLive(target)
+            if (target == null) showNewerAppNeeded() else LiveFollow.shared.pendingLink = target.appLink
             return
         }
         lifecycleScope.launch {
@@ -340,32 +341,6 @@ class MainActivity : AppCompatActivity() {
             } else if (CardInbox.needsNewerApp(link)) {
                 showNewerAppNeeded()
             }
-        }
-    }
-
-    /** Live score on the lock screen: follow the match, and say how it went */
-    private fun followLive(target: LiveFollowTarget) {
-        val texts = HostLocale.texts(this)
-        lifecycleScope.launch {
-            val message = try {
-                LiveFollow.shared.follow(target)
-                // "Jan – Piet", or the teams of a team match
-                val title = LiveFollow.shared.title(of = target)
-                if (title == null) texts.getString(R.string.follow_started)
-                else texts.getString(R.string.follow_started_title, title)
-            } catch (e: LiveFollowError) {
-                when (e) {
-                    is LiveFollowError.NotFoundCase -> texts.getString(R.string.follow_not_found)
-                    is LiveFollowError.NotAllowedCase -> texts.getString(R.string.follow_not_allowed)
-                    is LiveFollowError.NoConnectionCase -> texts.getString(R.string.follow_no_connection)
-                    is LiveFollowError.PushUnavailableCase -> texts.getString(R.string.follow_push_unavailable)
-                    else -> texts.getString(R.string.follow_failed)
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                texts.getString(R.string.follow_failed)
-            }
-            android.widget.Toast.makeText(this@MainActivity, message, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 

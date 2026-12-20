@@ -14,6 +14,7 @@ struct LiveScoreActivityWidget: Widget {
                                     startedAt: context.attributes.startedAt)
                 .activityBackgroundTint(LiveScoreColors.card)
                 .activitySystemActionForegroundColor(LiveScoreColors.textPrimary)
+                .widgetURL(context.attributes.followURL)
         } dynamicIsland: { context in
             let state = context.state
             let photos = LiveScorePhotos(matchId: context.attributes.matchId)
@@ -72,6 +73,7 @@ struct LiveScoreActivityWidget: Widget {
                     .minimumScaleFactor(0.7)
             }
             .keylineTint(LiveScoreColors.accent)
+            .widgetURL(context.attributes.followURL)
         }
     }
 }

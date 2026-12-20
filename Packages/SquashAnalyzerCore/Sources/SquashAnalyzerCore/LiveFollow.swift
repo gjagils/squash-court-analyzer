@@ -389,6 +389,10 @@ public final class LiveFollow {
     /// Set by tests; otherwise `TeamAlertFollow.shared`
     public var teamAlerts: TeamAlertFollow? = nil
     public private(set) var following: [LiveFollowTarget] = []
+    /// Android: a live link that was opened (`LiveFollowTarget.appLink`); the
+    /// home screen shows Wedstrijd volgen with it and clears it. iOS keeps
+    /// its own pending link in ContentView.
+    public var pendingLink: String? = nil
     /// Why the last followed match came off the lock screen again (the server
     /// refused its push token), for the screen that started following it
     public private(set) var lastError: LiveFollowError? = nil

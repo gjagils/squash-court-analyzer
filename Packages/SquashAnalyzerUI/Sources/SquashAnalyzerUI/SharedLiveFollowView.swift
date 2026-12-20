@@ -4,7 +4,9 @@ import SquashAnalyzerCore
 /// "Wedstrijd volgen": put a live match on the lock screen (Live score op het
 /// vergrendelscherm). Opened from the home menu, or by a live link
 /// (`squashanalyzer://volg#…`, the button on the viewer page), which is then
-/// followed at once. Lists the matches this phone follows, each with Stoppen.
+/// followed at once. Lists the matches this phone follows, each with Stoppen;
+/// a tap on one opens its scoreboard (`SharedLiveScoreboardView`), and so does
+/// following a link.
 /// Shown only where the platform has a `LiveFollow.presenter`.
 public struct SharedLiveFollowView: View {
     private let onClose: () -> Void
@@ -15,6 +17,8 @@ public struct SharedLiveFollowView: View {
     @State private var failed = false
     /// A link that came with the screen is followed once, on appear
     @State private var autoFollow: Bool
+    /// The match whose scoreboard is open
+    @State private var opened: LiveFollowTarget? = nil
 
     public init(initialLink: String = "", onClose: @escaping () -> Void) {
         self.onClose = onClose
@@ -30,7 +34,7 @@ public struct SharedLiveFollowView: View {
                 SharedColors.background.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Kun je er niet bij zijn? Plak de live link die in de groep gedeeld is. De stand staat dan op je vergrendelscherm en gaat na elke rally mee, ook als de app dicht is.", bundle: textBundle)
+                        Text("Kun je er niet bij zijn? Plak de live link die in de groep gedeeld is. Je ziet het scorebord in de app, en de stand staat op je vergrendelscherm en gaat na elke rally mee, ook als de app dicht is.", bundle: textBundle)
                             .font(SharedFonts.system(13))
                             .foregroundColor(SharedColors.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -69,6 +73,11 @@ public struct SharedLiveFollowView: View {
                     CloseButton(title: loc("Sluiten"), action: onClose)
                 }
             }
+            .navigationDestination(isPresented: Binding(get: { opened != nil }, set: { shown in if !shown { opened = nil } })) {
+                if let opened {
+                    SharedLiveScoreboardView(target: opened) { self.opened = nil }
+                }
+            }
             .task {
                 if autoFollow {
                     autoFollow = false
@@ -84,17 +93,23 @@ public struct SharedLiveFollowView: View {
             SectionHeader(loc("OP JE VERGRENDELSCHERM"))
             ForEach(follow.following, id: \.self) { target in
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(follow.title(of: target) ?? loc("Live wedstrijd"))
-                            .font(SharedFonts.system(15, weight: .semibold, design: .rounded))
-                            .foregroundColor(SharedColors.textPrimary)
-                            .lineLimit(1)
-                        Text(LiveFollowLink.host(of: target.server))
-                            .font(SharedFonts.system(11))
-                            .foregroundColor(SharedColors.textSecondary)
-                            .lineLimit(1)
+                    Button { opened = target } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(follow.title(of: target) ?? loc("Live wedstrijd"))
+                                    .font(SharedFonts.system(15, weight: .semibold, design: .rounded))
+                                    .foregroundColor(SharedColors.textPrimary)
+                                    .lineLimit(1)
+                                Text("Scorebord bekijken", bundle: textBundle)
+                                    .font(SharedFonts.system(12))
+                                    .foregroundColor(SharedColors.support)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
                     }
-                    Spacer()
+                    .buttonStyle(.plain)
+                    .accessibilityLabel((follow.title(of: target) ?? loc("Live wedstrijd")) + ", " + loc("Scorebord bekijken"))
                     Button(loc("Stoppen")) {
                         Task { await follow.unfollow(target) }
                     }
@@ -124,6 +139,7 @@ public struct SharedLiveFollowView: View {
             let name = follow.title(of: target) ?? loc("de wedstrijd")
             message = loc("Je volgt \(name) op je vergrendelscherm.")
             text = ""
+            opened = target
         } catch {
             failed = true
             message = (error as? LiveFollowError)?.message ?? LiveFollowError.noConnection.message

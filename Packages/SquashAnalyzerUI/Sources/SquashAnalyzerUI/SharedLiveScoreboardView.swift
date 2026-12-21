@@ -55,7 +55,18 @@ public struct SharedLiveScoreboardView: View {
             }
         }
         .pageTitle(target.isTeam ? loc("Teamwedstrijd") : loc("Live wedstrijd"))
-        .task { await board.run() }
+        // The screen stays on while a match that is going is on it; not for a
+        // final stand, and never after leaving (coach and referee screens set
+        // it themselves and cannot be under this page)
+        .task {
+            ScreenAwake.set(true)
+            await board.run()
+            ScreenAwake.set(false)
+        }
+        .onChange(of: board.isFinished) { _, finished in
+            ScreenAwake.set(!finished && !board.isOver)
+        }
+        .onDisappear { ScreenAwake.set(false) }
         .preferredColorScheme(SharedColors.preferredScheme)
     }
 
@@ -146,7 +157,7 @@ public struct SharedLiveScoreboardView: View {
         let won = snapshot.isFinished && snapshot.winner == player
         return VStack(spacing: 6) {
             ZStack(alignment: .bottomTrailing) {
-                PlayerPhotoView(photo: nil, name: snapshot.name(player), size: 56, color: color)
+                PlayerPhotoView(photo: board.photo(player), name: snapshot.name(player), size: 56, color: color)
                     .overlay(Circle().stroke(color, lineWidth: 2.5))
                 Circle()
                     .fill(SharedColors.serverIndicator)

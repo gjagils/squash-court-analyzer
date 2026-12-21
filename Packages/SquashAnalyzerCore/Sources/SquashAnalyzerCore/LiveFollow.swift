@@ -187,6 +187,10 @@ public enum LiveFollowLink {
 /// What GET /api/live/:id answers
 public struct LiveFollowState: Codable, Sendable {
     public let snapshot: LiveSnapshot
+    /// Whether player 1 and player 2 have a photo on the server
+    public var photos: [Bool]? = nil
+    /// Goes up when the photos change
+    public var photoVersion: Int? = nil
 }
 
 /// One partij on the lock screen of a team match: what the server pushes

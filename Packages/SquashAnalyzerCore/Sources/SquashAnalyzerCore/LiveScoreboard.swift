@@ -137,6 +137,15 @@ public final class LiveScoreboard {
     public private(set) var stand: TeamFollowStand? = nil
     /// Reads that failed in a row
     public private(set) var failures: Int = 0
+    /// The players' photos of a single match (index 0 and 1), as the viewer
+    /// page shows them; only in memory, gone with the screen
+    public private(set) var photos: [Data?] = [nil, nil]
+    /// What the last read said about the photos, and the version `photos` holds
+    private var photoFlags: [Bool] = [false, false]
+    private var photoVersion: Int = 0
+    private var loadedPhotoVersion: Int? = nil
+    /// A photo larger than this is not shown (the server keeps them under 24 KB)
+    static let maxPhotoBytes = 100_000
 
     public init(target: LiveFollowTarget, transport: (any LiveTransport)? = nil) {
         self.target = target
@@ -219,15 +228,55 @@ public final class LiveScoreboard {
                 return
             }
             if snapshot != state.snapshot { snapshot = state.snapshot }
+            let flags = state.photos ?? []
+            photoFlags = [flags.count > 0 && flags[0], flags.count > 1 && flags[1]]
+            photoVersion = state.photoVersion ?? 0
         }
         phase = LiveScoreboardPhase.live
+    }
+
+    /// The photo of player 1 or 2, if the server has one
+    public func photo(_ player: Int) -> Data? {
+        let index = player - 1
+        return index >= 0 && index < photos.count ? photos[index] : nil
+    }
+
+    /// Fetches the players' photos when the last read named a version that is
+    /// not on screen yet: once per version, not with every read. A photo that
+    /// is not there (404) counts as none; without connection the next read
+    /// tries again. Never touches `phase`: the stand does not depend on it.
+    public func loadPhotos() async {
+        guard !target.isTeam, phase == LiveScoreboardPhase.live, loadedPhotoVersion != photoVersion,
+              let transport else { return }
+        let version = photoVersion
+        let flags = photoFlags
+        var loaded: [Data?] = [nil, nil]
+        var index = 0
+        while index < 2 {
+            if flags[index] {
+                guard let url = URL(string: target.server + target.apiPath + "/photo/" + String(index + 1) + "?v=" + String(version)),
+                      let response = try? await transport.send(method: "GET", url: url, headers: [:], body: nil),
+                      response.status == 200 || response.status == 404 else { return }
+                if response.status == 200 && response.body.count > 3 && response.body.count <= LiveScoreboard.maxPhotoBytes {
+                    loaded[index] = response.body
+                }
+            }
+            index += 1
+        }
+        photos = loaded
+        loadedPhotoVersion = version
     }
 
     /// Reads until the task is cancelled (the screen closed) or the session is gone
     public func run() async {
         while !Task.isCancelled {
             await refresh()
-            if isOver { return }
+            // The photos are gone with the session, as on the viewer page
+            if isOver {
+                photos = [nil, nil]
+                return
+            }
+            await loadPhotos()
             try? await Task.sleep(nanoseconds: UInt64(nextDelay * 1_000_000_000.0))
         }
     }

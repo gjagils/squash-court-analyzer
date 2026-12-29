@@ -16482,6 +16482,114 @@
           }
         }
       }
+    },
+    "Coachen op dit toestel": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coaching on this device"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coachen op dit toestel"
+          }
+        }
+      }
+    },
+    "Aanbevolen op dit toestel": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended on this device"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aanbevolen op dit toestel"
+          }
+        }
+      }
+    },
+    "Op dit scherm werkt Eenvoudig het prettigst. Uitgebreid kan, maar past krap.": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple works best on this screen. Detailed is possible, but a tight fit."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op dit scherm werkt Eenvoudig het prettigst. Uitgebreid kan, maar past krap."
+          }
+        }
+      }
+    },
+    "Uitgebreid coachen is niet beschikbaar op dit type toestel.": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detailed coaching is not available on this type of device."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitgebreid coachen is niet beschikbaar op dit type toestel."
+          }
+        }
+      }
+    },
+    "Eenvoudig werkt wel: wie scoort en waar.": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple does work: who scores and where."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eenvoudig werkt wel: wie scoort en waar."
+          }
+        }
+      }
+    },
+    "Scheidsrechter, Live delen en de teamwedstrijd werken op dit toestel volledig.": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referee, Live sharing and the team match work in full on this device."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheidsrechter, Live delen en de teamwedstrijd werken op dit toestel volledig."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

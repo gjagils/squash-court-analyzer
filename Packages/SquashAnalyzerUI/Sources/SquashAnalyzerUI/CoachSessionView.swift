@@ -37,6 +37,12 @@ public struct CoachSessionView: View {
     /// Uitgebreid or Eenvoudig coachen, asked once over the first setup
     @AppStorage(CoachInputMode.storageKey) private var inputSetting = CoachInputMode.detailed.rawValue
     @AppStorage(CoachInputMode.askedKey) private var inputModeAsked = false
+    /// What this device gets of Coach (docs/voorstel-coachen-per-toestel.md): from the
+    /// memory at once, from the height as soon as the setup has measured it
+    @State private var deviceLevel = DeviceProfile.shared.currentLevel
+    @State private var deviceLevelKnown = false
+    /// The level the explanation was last shown for, so it comes once per level
+    @AppStorage(CoachDeviceText.noticeKey) private var noticeLevel = ""
     /// The session's writes, one at a time (SessionSaver, T19): points save in
     /// the background, finishing waits for a save that is still running
     @State private var saver = SessionSaver(busy: true)
@@ -77,6 +83,11 @@ public struct CoachSessionView: View {
                                  onCancel: { close() })
                 .disabled(saver.busy || saver.failed)
             } else if showingSetup {
+                // Behind the setup, so it never takes a tap: the height for the device level
+                GeometryReader { geometry in
+                    Color.clear
+                        .task(id: geometry.size.height) { measureDevice(height: Double(geometry.size.height)) }
+                }
                 MatchSetupView(playerStore: playerStore, mode: .coach, photoStore: photoStore, filePicker: filePicker,
                                teamMatchStore: teamMatchStore,
                                historyStore: historyStore, leagueFetcher: settings?.leagueFetcher,
@@ -86,10 +97,15 @@ public struct CoachSessionView: View {
                 }
                 .disabled(saver.busy || saver.failed)
                 if !inputModeAsked {
-                    CoachInputModePrompt { mode in
+                    CoachInputModePrompt(level: deviceLevel) { mode in
                         inputSetting = mode.rawValue
                         inputModeAsked = true
+                        // The prompt said it all: no separate explanation after it
+                        noticeLevel = deviceLevel.rawValue
                     }
+                } else if deviceLevel != CoachSupportLevel.full && noticeLevel != deviceLevel.rawValue {
+                    // Someone who chose before this device got a level hears it once
+                    CoachDeviceNotice(level: deviceLevel) { noticeLevel = deviceLevel.rawValue }
                 }
             }
             if saver.busy || (saver.saving && saver.exitAfterSave) {
@@ -209,6 +225,15 @@ public struct CoachSessionView: View {
 
     /// "Hervat": the match goes on, and when it was started for a partij of a
     /// team match that coupling comes back (result, live page)
+    /// The device level, taken once from the first real height of the setup
+    /// (a keyboard that opens later must not change it)
+    private func measureDevice(height: Double) {
+        if deviceLevelKnown || height <= 0.0 { return }
+        DeviceProfile.shared.measuredHeight = height
+        deviceLevel = DeviceProfile.shared.level(availableHeight: height)
+        deviceLevelKnown = true
+    }
+
     private func resume(_ saved: Match) {
         match = saved
         pending = nil
@@ -323,10 +348,56 @@ public struct CoachSessionView: View {
     }
 }
 
+/// The texts about what a device gets of Coach, in one place for the prompt,
+/// the coach screen and Instellingen
+enum CoachDeviceText {
+    /// The level the explanation was shown for (AppStorage)
+    static let noticeKey = "coachDeviceNoticeLevel"
+
+    static var title: String { loc("Coachen op dit toestel") }
+    static var recommended: String { loc("Aanbevolen op dit toestel") }
+    static var tightFit: String { loc("Op dit scherm werkt Eenvoudig het prettigst. Uitgebreid kan, maar past krap.") }
+    static var unavailable: String { loc("Uitgebreid coachen is niet beschikbaar op dit type toestel.") }
+    static var simpleWorks: String { loc("Eenvoudig werkt wel: wie scoort en waar.") }
+    static var restWorks: String { loc("Scheidsrechter, Live delen en de teamwedstrijd werken op dit toestel volledig.") }
+}
+
+/// The one or two lines a limited or minimal device gets under the choice
+struct CoachDeviceLines: View {
+    let level: CoachSupportLevel
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if level == CoachSupportLevel.minimal {
+                line(CoachDeviceText.unavailable + " " + CoachDeviceText.simpleWorks, color: SharedColors.textPrimary)
+            } else {
+                line(CoachDeviceText.tightFit, color: SharedColors.textPrimary)
+            }
+            line(CoachDeviceText.restWorks, color: SharedColors.textSecondary)
+        }
+    }
+
+    private func line(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(SharedFonts.system(13, weight: .medium, design: .rounded))
+            .foregroundColor(color)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// "Hoe wil je coachen?": once, over the first coach setup. Both ways with
 /// what they ask per point; the choice stays in Instellingen → Coachen.
+/// On a limited device Eenvoudig is the recommended one; a minimal device
+/// only gets Eenvoudig, with the reason.
 struct CoachInputModePrompt: View {
+    let level: CoachSupportLevel
     let onChoose: (CoachInputMode) -> Void
+
+    init(level: CoachSupportLevel = CoachSupportLevel.full, onChoose: @escaping (CoachInputMode) -> Void) {
+        self.level = level
+        self.onChoose = onChoose
+    }
 
     var body: some View {
         ZStack {
@@ -338,11 +409,18 @@ struct CoachInputModePrompt: View {
                         .foregroundColor(SharedColors.textPrimary)
                         .multilineTextAlignment(.center)
                     option(CoachInputMode.simple, icon: "mappin")
-                    option(CoachInputMode.detailed, icon: "list.bullet.clipboard")
-                    Text("Je kunt dit altijd wijzigen in Instellingen → Coachen.", bundle: textBundle)
-                        .font(SharedFonts.system(12, weight: .medium, design: .rounded))
-                        .foregroundColor(SharedColors.textMuted)
-                        .multilineTextAlignment(.center)
+                    if level != CoachSupportLevel.minimal {
+                        option(CoachInputMode.detailed, icon: "list.bullet.clipboard")
+                    }
+                    if level != CoachSupportLevel.full {
+                        CoachDeviceLines(level: level)
+                    }
+                    if level != CoachSupportLevel.minimal {
+                        Text("Je kunt dit altijd wijzigen in Instellingen → Coachen.", bundle: textBundle)
+                            .font(SharedFonts.system(12, weight: .medium, design: .rounded))
+                            .foregroundColor(SharedColors.textMuted)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 .padding(22)
                 .background(SharedColors.surface)
@@ -364,6 +442,9 @@ struct CoachInputModePrompt: View {
                         .font(SharedFonts.system(14, weight: .bold, design: .rounded))
                         .tracking(1)
                         .foregroundColor(SharedColors.accent)
+                    if level == CoachSupportLevel.limited && mode == CoachInputMode.simple {
+                        TagChip(CoachDeviceText.recommended, color: SharedColors.support)
+                    }
                     Text(mode.explanation)
                         .font(SharedFonts.system(12, weight: .medium, design: .rounded))
                         .foregroundColor(SharedColors.textSecondary)
@@ -378,5 +459,51 @@ struct CoachInputModePrompt: View {
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(SharedColors.accent.opacity(0.4), lineWidth: 1))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// "Coachen op dit toestel": once for someone who chose a way of coaching
+/// before this device got a level. Says what changes here and that the rest
+/// of the app works in full; nothing to choose.
+struct CoachDeviceNotice: View {
+    let level: CoachSupportLevel
+    let onClose: () -> Void
+
+    var body: some View {
+        ZStack {
+            SharedColors.background.opacity(0.85).ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 14) {
+                    Text(CoachDeviceText.title)
+                        .font(SharedFonts.system(20, weight: .bold, design: .rounded))
+                        .foregroundColor(SharedColors.textPrimary)
+                        .multilineTextAlignment(.center)
+                    CoachDeviceLines(level: level)
+                    if level != CoachSupportLevel.minimal {
+                        Text("Je kunt dit altijd wijzigen in Instellingen → Coachen.", bundle: textBundle)
+                            .font(SharedFonts.system(12, weight: .medium, design: .rounded))
+                            .foregroundColor(SharedColors.textMuted)
+                            .multilineTextAlignment(.center)
+                    }
+                    Button { onClose() } label: {
+                        Text("OK", bundle: textBundle)
+                            .font(SharedFonts.system(15, weight: .bold, design: .rounded))
+                            .foregroundColor(SharedColors.accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(SharedColors.accent.opacity(0.08))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(SharedColors.accent.opacity(0.4), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(22)
+                .background(SharedColors.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(SharedColors.accent.opacity(0.4), lineWidth: 1))
+                .padding(.horizontal, 20)
+                .padding(.vertical, 40)
+            }
+        }
     }
 }

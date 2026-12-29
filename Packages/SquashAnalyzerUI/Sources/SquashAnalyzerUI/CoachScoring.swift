@@ -257,6 +257,13 @@ public struct CoachScoringView: View {
     @AppStorage(CourtLayout.storageKey) private var courtLayout = CourtLayout.six.rawValue
     /// Uitgebreid or Eenvoudig for the next point: the switch on this screen and Instellingen → Coachen
     @AppStorage(CoachInputMode.storageKey) private var inputSetting = CoachInputMode.detailed.rawValue
+    /// What this device gets of Coach (Android: a short screen or little memory,
+    /// docs/voorstel-coachen-per-toestel.md); set once the screen has a height
+    @State private var deviceLevel = CoachSupportLevel.full
+    @State private var deviceLevelKnown = false
+    /// A match that came in coached in Uitgebreid goes on that way, also on a
+    /// device that only offers Eenvoudig for a new match
+    @State private var keepsDetailed = false
     /// "Uit de lucht" for the point being entered; off again after every point
     @State private var volley = false
     /// Down / Out / Service / Grond for an unforced error; cleared after every point
@@ -286,7 +293,12 @@ public struct CoachScoringView: View {
             // A match played for a partij of a live team match shows on the team page at once, not after the first point
             .task(id: match.id) {
                 // A saved match goes on the way it was left; a new one takes the setting
-                if let mode = match.lastInputMode { inputSetting = mode.rawValue }
+                if let mode = match.lastInputMode {
+                    inputSetting = mode.rawValue
+                    keepsDetailed = mode == CoachInputMode.detailed
+                } else {
+                    keepsDetailed = false
+                }
                 LiveShareSync.started(matchId: match.id, snapshot: match.liveSnapshot(),
                                       photos: { [photo(Player.player1), photo(Player.player2)] })
             }
@@ -298,6 +310,7 @@ public struct CoachScoringView: View {
     /// display (720 dp measured); a Galaxy A57 with display zoom (701 dp, competitie-avond
     /// 30 October) or an iPhone SE falls below it. Taller real status bars only lower
     /// both, so the value sits just above the A57. Was 740 until 7 November 2026.
+    /// Core's `DeviceProfile.limitedHeight` is the same value: change them together.
     static let compactEntryHeight: CGFloat = 705
     /// Narrower than this (iPhone mini/SE, large display zoom) the title
     /// "Coach" gives way to Stop and LIVE in the header, which it overlapped
@@ -315,6 +328,8 @@ public struct CoachScoringView: View {
                              && !game.isGameOver && !match.isMatchOver,
                              narrow: geometry.size.width < Self.narrowWidth)
                     .frame(width: geometry.size.width, height: geometry.size.height)
+                    // Once, with the first real height: a keyboard or a sheet must not change the level
+                    .task(id: geometry.size.height) { measureDevice(height: Double(geometry.size.height)) }
             }
 
             if match.isMatchOver || game.isGameOver {
@@ -849,22 +864,54 @@ public struct CoachScoringView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(SharedColors.line(0.12), lineWidth: 1))
     }
 
+    /// The level of this device, taken once from the height of this screen
+    private func measureDevice(height: Double) {
+        if deviceLevelKnown || height <= 0.0 { return }
+        DeviceProfile.shared.measuredHeight = height
+        deviceLevel = DeviceProfile.shared.level(availableHeight: height)
+        deviceLevelKnown = true
+    }
+
+    /// How the next point is entered: the setting, or Eenvoudig on a device
+    /// that offers nothing else (`CoachSupportLevel.minimal`)
+    private var entryMode: CoachInputMode {
+        DeviceProfile.entryMode(stored: inputSetting, level: deviceLevel, keepsDetailed: keepsDetailed)
+    }
+
     /// Uitgebreid or Eenvoudig for the next point (Gerd-Jan, 7 November 2026:
     /// the setting alone was too hidden). Also changes Instellingen → Coachen.
+    /// A minimal device has no choice; a limited one hears why Eenvoudig fits better.
     private var inputSwitch: some View {
-        HStack(spacing: 8) {
-            Text("Invoer", bundle: textBundle)
-                .font(SharedFonts.system(12, weight: .medium, design: .rounded))
-                .foregroundColor(SharedColors.textSecondary)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            inputOption(CoachInputMode.detailed)
-            inputOption(CoachInputMode.simple)
+        VStack(alignment: .leading, spacing: 6) {
+            if deviceLevel == CoachSupportLevel.minimal && !keepsDetailed {
+                Text(CoachDeviceText.unavailable)
+                    .font(SharedFonts.system(12, weight: .medium, design: .rounded))
+                    .foregroundColor(SharedColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 8) {
+                    Text("Invoer", bundle: textBundle)
+                        .font(SharedFonts.system(12, weight: .medium, design: .rounded))
+                        .foregroundColor(SharedColors.textSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    inputOption(CoachInputMode.detailed)
+                    inputOption(CoachInputMode.simple)
+                }
+                if deviceLevel != CoachSupportLevel.full && entryMode == CoachInputMode.detailed {
+                    Text(CoachDeviceText.tightFit)
+                        .font(SharedFonts.system(11, weight: .medium, design: .rounded))
+                        .foregroundColor(SharedColors.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
     }
 
     private func inputOption(_ mode: CoachInputMode) -> some View {
-        let selected = CoachInputMode.from(stored: inputSetting) == mode
+        let selected = entryMode == mode
         return Button { inputSetting = mode.rawValue } label: {
             Text(mode.title)
                 .font(SharedFonts.system(12, weight: .semibold, design: .rounded))
@@ -1057,7 +1104,7 @@ public struct CoachScoringView: View {
             } else {
                 game.selectPlayer(player)
                 // Eenvoudig: only who and where, so straight on to the court
-                if CoachInputMode.from(stored: inputSetting) == CoachInputMode.simple {
+                if entryMode == CoachInputMode.simple {
                     game.selectPointType(PointType.rally)
                 }
             }

@@ -549,19 +549,41 @@ public struct CoachInputModePicker: View {
         self._selection = selection
     }
 
+    /// What this device gets of Coach (docs/voorstel-coachen-per-toestel.md):
+    /// from the memory, and from the height once a coach screen has measured it
+    private var level: CoachSupportLevel { DeviceProfile.shared.currentLevel }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker(loc("Coachen"), selection: $selection) {
-                Text(CoachInputMode.detailed.title).tag(CoachInputMode.detailed.rawValue)
-                Text(CoachInputMode.simple.title).tag(CoachInputMode.simple.rawValue)
+            if level == CoachSupportLevel.minimal {
+                // Only Eenvoudig on this device: nothing to choose
+                Text(CoachInputMode.simple.title)
+                    .font(SharedFonts.system(15, weight: .semibold, design: .rounded))
+                    .foregroundColor(SharedColors.textPrimary)
+                Text(CoachInputMode.simple.explanation)
+                    .font(SharedFonts.system(12))
+                    .foregroundColor(SharedColors.textMuted)
+                Text(CoachDeviceText.unavailable)
+                    .font(SharedFonts.system(12))
+                    .foregroundColor(SharedColors.textMuted)
+            } else {
+                Picker(loc("Coachen"), selection: $selection) {
+                    Text(CoachInputMode.detailed.title).tag(CoachInputMode.detailed.rawValue)
+                    Text(CoachInputMode.simple.title).tag(CoachInputMode.simple.rawValue)
+                }
+                .pickerStyle(.segmented)
+                Text(CoachInputMode.from(stored: selection).explanation)
+                    .font(SharedFonts.system(12))
+                    .foregroundColor(SharedColors.textMuted)
+                if level == CoachSupportLevel.limited {
+                    Text(CoachDeviceText.tightFit)
+                        .font(SharedFonts.system(12))
+                        .foregroundColor(SharedColors.textMuted)
+                }
+                Text("Wisselen kan ook tijdens een wedstrijd, onder aan het coachscherm.", bundle: textBundle)
+                    .font(SharedFonts.system(12))
+                    .foregroundColor(SharedColors.textMuted)
             }
-            .pickerStyle(.segmented)
-            Text(CoachInputMode.from(stored: selection).explanation)
-                .font(SharedFonts.system(12))
-                .foregroundColor(SharedColors.textMuted)
-            Text("Wisselen kan ook tijdens een wedstrijd, onder aan het coachscherm.", bundle: textBundle)
-                .font(SharedFonts.system(12))
-                .foregroundColor(SharedColors.textMuted)
         }
     }
 }

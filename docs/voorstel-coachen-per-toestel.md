@@ -1,0 +1,150 @@
+# Voorstel: coachen afgestemd op het toestel (Android)
+
+Status: **voorstel, niets gebouwd** (29 december 2026, cloudsessie zonder Swift, emulator of telefoon). De
+grenzen hieronder komen uit de code, de eerdere metingen in `docs/toestellentest.md` en openbare cijfers;
+wat geschat is staat erbij. Er is in deze sessie niets op een toestel gemeten.
+
+## Aanleiding
+
+Testers melden dat coachen op oudere of kleinere Android-toestellen niet soepel werkt. Het risico: iemand
+probeert Coach, raakt teleurgesteld en legt de hele app weg, terwijl Scheidsrechter en het delen van de
+score met het team op hetzelfde toestel wel goed werken. Doel: op zo'n toestel de juiste manier van coachen
+aanbieden of eerlijk waarschuwen, en de rest van de app ongemoeid laten.
+
+## Wat er al is
+
+- **Twee manieren van coachen** (`CoachInputMode`, 31 oktober 2026): *Uitgebreid* (wie, hoe, waar, welke
+  slag: vier stappen per punt) en *Eenvoudig* (wie en waar: twee stappen). Standaard Uitgebreid; één keer
+  gevraagd bij de eerste coachopzet (`CoachInputModePrompt`), daarna te wisselen in Instellingen en met de
+  schakelaar *Invoer* op het coachscherm.
+- **Compacte opzet op een kort scherm**: onder 705 dp beschikbare hoogte wordt het scorebord één regel
+  (`CoachScoringView.compactEntryHeight`), onder 380 dp breed valt de titel weg (`narrowWidth`). De baan is
+  minstens 300 dp hoog; past dat niet, dan scrollt het middendeel (`minimumCourtHeight`, `FitOrScroll`).
+- **Android al lichter gemaakt na de A13** (3 november 2026): geen animatie tussen de stappen
+  (`stepChange`), een vlakke baanvloer in plaats van twee verlopen (`CourtView.courtFloor`), en de
+  tekstgrootte telt tot 1,3 (`FontScaleCap`).
+- **Geen toestelgegevens**: de gebruikstelling stuurt bewust geen model of Android-versie mee
+  (`docs/voorstel-gebruikstelling-app.md`). Eigen cijfers over welke toestellen gebruikers hebben zijn er dus
+  niet in de repo.
+
+## Twee verschillende problemen
+
+"Oud of klein" zijn twee assen die elkaar niet dekken:
+
+1. **Ruimte** (schermhoogte in dp, na aftrek van de systeembalken). Hangt af van het scherm én van
+   schermzoom en tekstgrootte. Een nieuwe Galaxy A57 met schermzoom heeft minder ruimte (701 dp) dan de
+   oude A13 (784 dp op de emulator).
+2. **Snelheid** (processor en geheugen). De Samsung Galaxy A13 is hier het ijkpunt: groot scherm, maar een
+   Exynos 850 met alleen zuinige Cortex-A55-kernen en 3, 4 of 6 GB werkgeheugen
+   ([GSMArena](https://www.gsmarena.com/samsung_galaxy_a13-11402.php)).
+
+**De Android-versie is geen goede maat.** De A13 draait Android 14 en is toch traag; een OnePlus 6 of
+Galaxy Note 9 blijft op Android 10 of 11 hangen en is snel genoeg. Ter indicatie de verdeling wereldwijd
+(oktober 2026, Google Play via Android Studio, volgens
+[Android Authority](https://androidauthority.com/android-distribution-numbers-october-2026-3729798)): Android 16
+25,4%, 14 15,3%, 15 14,7%, 13 11,8%, 11 10,5%, 12 9,6%, 17 1%; de rest (10 en ouder) is dan ongeveer 12%.
+De app ondersteunt vanaf Android 9 (`minSdk = 28`); dat kan zo blijven.
+
+## Voorstel: drie niveaus
+
+Bepaald bij het openen van Coach, op Android. Het zwaarste niveau waar een regel voor geldt telt.
+
+| Niveau | Wanneer | Wat de gebruiker merkt |
+| --- | --- | --- |
+| **Volledig** | Hoogte 705 dp of meer **en** meer dan 4 GB werkgeheugen | Niets verandert |
+| **Beperkt** | Hoogte 600 tot 705 dp, **of** 4 GB werkgeheugen | Eenvoudig is de standaard en staat als *Aanbevolen op dit toestel* in de keuze; Uitgebreid kan nog, met één regel uitleg |
+| **Minimaal** | Hoogte onder 600 dp, **of** 3 GB werkgeheugen of minder, **of** Android meldt een toestel met weinig geheugen | Alleen Eenvoudig; de keuze Uitgebreid is weg, met een regel waarom |
+
+Toelichting bij de grenzen:
+
+- **705 dp** is de bestaande grens van de compacte opzet; die is op 7 november 2026 gemeten. Geen nieuwe
+  grens erbij, dan blijft het één verhaal.
+- **600 dp** is geschat uit de code: boven en onder de baan staat ongeveer 220 tot 260 dp aan vaste
+  onderdelen (kop, scorebalk, instructieregel, knoppen), de baan met *Annuleren* vraagt minstens 350 dp.
+  Daaronder moet je scrollen om de baan te raken, in beide invoerstanden. Een oud 16:9-toestel van
+  360 x 640 dp houdt ongeveer 568 dp over en valt hieronder; het profiel *Klein* (360 x 740, 668 dp
+  beschikbaar) valt in Beperkt. **Na te meten** met een extra profiel 360 x 640 in
+  `scripts/android_devices.py`.
+- **Breedte telt niet mee.** Een OnePlus Nord 3 op grote weergave is 354 dp breed maar snel en hoog genoeg;
+  daar valt alleen de titel weg. Een waarschuwing op breedte zou dat toestel onterecht raken.
+- **Werkgeheugen** als maat voor snelheid: in het budgetsegment gaan weinig geheugen en een trage processor
+  samen (A12, A13, A14). Android geeft het via `ActivityManager.MemoryInfo.totalMem` en
+  `ActivityManager.isLowRamDevice`. Een toestel van "4 GB" meldt iets minder; reken daarom met
+  onder 3,5 GB (Minimaal) en onder 4,5 GB (Beperkt). Dit is een benadering, geen meting van snelheid.
+- **Android-versie** staat er bewust niet in (zie boven). Wil je toch een versiegrens: Android 11 en lager
+  als Beperkt. Dat raakt wereldwijd ruim een vijfde van de toestellen, waarvan een deel snel genoeg is.
+- **Media Performance Class** (Android 12+, `Build.VERSION.MEDIA_PERFORMANCE_CLASS`,
+  [uitleg van Google](https://developer.android.com/topic/performance/performance-class)) is niet bruikbaar
+  als grens: veel toestellen melden 0 (niet opgegeven), ook snelle.
+
+Waar bekende toestellen dan landen (afgeleid, niet gemeten): Galaxy A13 met 4 GB in Beperkt, met 3 GB in
+Minimaal; Galaxy A57 met schermzoom in Beperkt (701 dp); OnePlus Nord 3 en Pixel in Volledig.
+
+## Waarom waarschuwen en niet overal blokkeren
+
+- De herkenning is een benadering. Wie op een toestel van 4 GB wel tevreden is met Uitgebreid, moet dat
+  kunnen blijven doen.
+- Alleen waar het scherm echt tekortschiet of het toestel erg licht is (Minimaal) is één manier van
+  coachen eerlijker dan een keuze die tegenvalt.
+- **Aanname die eerst bevestigd moet worden:** Eenvoudig is op een traag toestel merkbaar soepeler. Het
+  slaat twee van de vier schermwissels per punt over (de lijst met punttypes en de slagkeuze), maar de baan
+  wordt in beide standen getekend. Is het verschil op de A13 klein, dan lost dit voorstel het
+  snelheidsprobleem niet op en moet het coachscherm zelf lichter.
+
+## Teksten (voorstel, Nederlands; Engels volgt bij de bouw)
+
+- In *Hoe wil je coachen?* bij Eenvoudig: **Aanbevolen op dit toestel**.
+- Beperkt, onder de keuze: *Op dit toestel werkt Eenvoudig het soepelst. Uitgebreid kan, maar reageert
+  trager.*
+- Minimaal, in plaats van de keuze: *Dit toestel is te klein of te licht voor Uitgebreid coachen. Eenvoudig
+  werkt wel: wie scoort en waar.*
+- Bij beide één keer: *Scheidsrechter, Live delen en de teamwedstrijd werken op dit toestel volledig.*
+
+Scheidsrechter, delen, Competitie en de teamwedstrijd krijgen geen melding en geen beperking.
+
+## Bouw
+
+1. **Core** (`SquashAnalyzerCore`): `DeviceProfile` (beschikbare hoogte, werkgeheugen, weinig-geheugenvlag)
+   en een functie die het niveau geeft; tests op de grenzen en op de toestellen uit de tabel. Zonder
+   gegevens (iOS, tests) is het niveau Volledig.
+2. **Android** (`MainActivity`): werkgeheugen en de vlag één keer bij het starten invullen. Een
+   Gradle-eigenschap of debugschakelaar om een niveau af te dwingen, zodat de emulator alle drie kan tonen.
+3. **Gedeelde schermen**: `CoachInputModePrompt` (aanbevolen, uitleg), de standaard van
+   `CoachInputMode.storageKey` zolang er nog niet gekozen is, de schakelaar *Invoer* op het coachscherm en
+   `CoachInputModePicker` in Instellingen (Minimaal: alleen Eenvoudig). De hoogte komt uit de
+   `GeometryReader` die er al staat.
+4. **Bestaande gebruikers**: wie al bewust Uitgebreid koos, houdt dat op Beperkt en krijgt één keer de
+   regel uitleg. Op Minimaal wordt de volgende wedstrijd Eenvoudig; een lopende wedstrijd gaat verder zoals
+   hij was (`Match.lastInputMode`).
+5. **Toestellentest**: profiel 360 x 640 erbij en de drie niveaus in de route; `docs/wijzigingen-builds.md`,
+   Nieuw in en de handleiding bijwerken.
+
+iOS: de regel op hoogte zou via de gedeelde code ook een iPhone SE raken. Voorstel is de niveaus alleen op
+Android aan te zetten, tenzij je dat op de SE ook wilt.
+
+Grootte: M (een dag), exclusief het meten hieronder.
+
+## Eerst meten (op de Mac, met de A13)
+
+1. `adb shell wm size` en `adb shell wm density` op de A13: de dichtheid in de toestellentest is nog geschat
+   (450; het scherm is 1080 x 2408 op ongeveer 400 ppi volgens GSMArena).
+2. `adb shell dumpsys meminfo | head` of Instellingen → Over de telefoon: heeft deze A13 3, 4 of 6 GB?
+3. Tien punten coachen in Uitgebreid en tien in Eenvoudig, met ervoor `adb shell dumpsys gfxinfo
+   com.squashanalyzer.android reset` en erna `adb shell dumpsys gfxinfo com.squashanalyzer.android`: het
+   aandeel trage beelden (*Janky frames*) per stand naast elkaar.
+4. Play Console → Android vitals → trage weergave per toestelmodel, en Statistieken → Android-versie en
+   toestel: dat zijn de enige echte cijfers over de toestellen van gebruikers.
+
+## Open vragen voor Gerd-Jan
+
+- Wat melden de testers precies: traag reageren op een tik, verspringen, of dingen die niet passen? En op
+  welke toestellen?
+- Minimaal: echt alleen Eenvoudig, of ook daar alleen waarschuwen?
+- Grens op werkgeheugen: 4 GB als Beperkt raakt veel budget-Samsungs. Akkoord, of alleen 3 GB en minder?
+- Ook op de iPhone SE?
+
+## Later, als de benadering te grof blijkt
+
+De app kan zelf meten hoe lang een stap in Coach duurt en na een paar trage punten *Loopt het stroef?
+Probeer Eenvoudig* tonen. Dat volgt het echte gedrag in plaats van de specificaties, maar is meer werk en
+vraagt een meting op echte toestellen om de grens te kiezen.

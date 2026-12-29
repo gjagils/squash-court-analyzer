@@ -14,6 +14,16 @@ Geen nieuwe functies sinds build 7 behalve: een partij staat bij een teamgenoot 
 
 ## Volgende build (4.2 build 3)
 
+- **Coachen per toestel op Android (29 december 2026, besluiten Gerd-Jan; op de branch
+  `claude/coachen-per-toestel`, nog niet op `main`).** Testers op oudere, kleinere Android-toestellen meldden dat
+  Coach traag reageert en dat ze het tikken niet bijhouden. Coach kent nu drie niveaus: op een scherm lager dan
+  600 dp of met 3 GB werkgeheugen of minder alleen Eenvoudig, met de melding dat Uitgebreid op dit type toestel
+  niet beschikbaar is; tussen 600 en 705 dp is Eenvoudig aanbevolen en kan Uitgebreid nog; verder verandert er
+  niets. Scheidsrechter, delen en de teamwedstrijd zijn niet aangeraakt; iOS blijft zoals het was. Core
+  `DeviceProfile` (tests `DeviceProfileTests`), Android `fillDeviceProfile` en `-PsquashCoachLevel`. **Geschreven in
+  een cloudsessie zonder Swift, Xcode of emulator: niet gecompileerd, geen suite gedraaid, op geen toestel
+  bekeken.** De grens van 600 dp is geschat. Voorstel, afwijkingen en de commando's om het te controleren:
+  `docs/voorstel-coachen-per-toestel.md`.
 - **Scorebord in de app bij Wedstrijd volgen (Gerd-Jan, 20 december 2026).** Wie een wedstrijd volgde, had in de
   app alleen de kaart op het vergrendelscherm (op iPhone klein) of moest naar de webpagina. Nu opent een tik op een
   gevolgde wedstrijd in *Wedstrijd volgen* (rij met *Scorebord bekijken*) een scorebord: de punten groot, de games,

@@ -1,9 +1,11 @@
 # Voorstel: coachen afgestemd op het toestel (Android)
 
-Status: **voorstel, niets gebouwd** (29 december 2026, cloudsessie zonder Swift, emulator of telefoon). De
+Status: **de code staat klaar op de branch `claude/coachen-per-toestel`, niet op `main`; niets is
+gecompileerd, gebouwd of getest** (29 december 2026, cloudsessie zonder Swift, emulator of telefoon). De
 grenzen hieronder komen uit de code, de eerdere metingen in `docs/toestellentest.md` en openbare cijfers;
 wat geschat is staat erbij. Er is in deze sessie niets op een toestel gemeten. De vier open vragen zijn
-dezelfde dag door Gerd-Jan beantwoord; zie "Besluiten".
+dezelfde dag door Gerd-Jan beantwoord; zie "Besluiten". Wat er gebouwd is en wat je op de Mac moet draaien
+staat onder "Wat er op de branch staat".
 
 ## Aanleiding
 
@@ -106,15 +108,66 @@ Volledig (dat toestel is wel traag: de grens bij 3 GB vangt het niet); Galaxy A5
 ## Teksten (voorstel, Nederlands; Engels volgt bij de bouw)
 
 - In *Hoe wil je coachen?* bij Eenvoudig: **Aanbevolen op dit toestel**.
-- Beperkt, onder de keuze: *Op dit toestel werkt Eenvoudig het soepelst. Uitgebreid kan, maar reageert
-  trager.*
+- Beperkt, onder de keuze: *Op dit scherm werkt Eenvoudig het prettigst. Uitgebreid kan, maar past krap.*
+  (Beperkt hangt sinds het besluit over het werkgeheugen alleen nog van de schermhoogte af, dus de tekst
+  gaat over ruimte en niet over snelheid.)
 - Minimaal, in plaats van de keuze: *Uitgebreid coachen is niet beschikbaar op dit type toestel. Eenvoudig
   werkt wel: wie scoort en waar.*
 - Bij beide één keer: *Scheidsrechter, Live delen en de teamwedstrijd werken op dit toestel volledig.*
+- Engels staat in `Localizable.xcstrings` (Detailed, Simple, Referee, Live sharing).
 
 Scheidsrechter, delen, Competitie en de teamwedstrijd krijgen geen melding en geen beperking.
 
-## Bouw
+## Wat er op de branch staat (29 december 2026, ongetest)
+
+- **Core** `DeviceProfile.swift`: `CoachSupportLevel` (`full`, `limited`, `minimal`), `DeviceProfile.shared`
+  (werkgeheugen in MB, weinig-geheugenvlag, `levelsOn`, `forcedLevel`, laatst gemeten hoogte),
+  `level(availableHeight:)` met de grenzen 705, 600 en 3584 MB, en `entryMode(stored:level:keepsDetailed:)`.
+  Tests: `DeviceProfileTests` (grenzen en de toestellen uit de tabel).
+- **Android** `MainActivity.fillDeviceProfile()`: werkgeheugen (`advertisedMem` vanaf Android 14, anders
+  `totalMem`) en `isLowRamDevice`, één keer bij het starten. **Het geheugen van een emulator telt niet mee**
+  (een AVD heeft vaak 2 GB en zou anders altijd Minimaal zijn, ook in de tests en de toestellentest); de
+  hoogte telt daar wel. Een debug-build neemt een niveau aan met
+  `./gradlew assembleDebug -PsquashCoachLevel=minimal` (of `limited`, `full`); een release-build negeert dat.
+- **Coachopzet** (`CoachSessionView`): de hoogte wordt één keer gemeten achter de wedstrijdopzet.
+  *Hoe wil je coachen?* toont op Beperkt *Aanbevolen op dit toestel* bij Eenvoudig en de twee regels uitleg,
+  op Minimaal alleen Eenvoudig. Wie al eerder koos, krijgt per niveau één keer *Coachen op dit toestel*
+  (`CoachDeviceNotice`, sleutel `coachDeviceNoticeLevel`).
+- **Coachscherm** (`CoachScoringView`): op Minimaal wordt elk punt Eenvoudig ingevoerd, wat er ook is
+  ingesteld, en staat op de plek van de schakelaar *Invoer* de melding. De instelling zelf blijft bewaard.
+  Een wedstrijd die al in Uitgebreid liep, houdt de schakelaar en gaat verder zoals hij was. Op Beperkt
+  staat onder de schakelaar de regel uitleg zolang Uitgebreid gekozen is.
+- **Instellingen → Coachen** (`CoachInputModePicker`, ook op iOS gebruikt, daar altijd Volledig): op Minimaal
+  alleen Eenvoudig met de melding, op Beperkt de regel uitleg erbij.
+
+Afwijkingen van het plan hieronder en bekende gaten:
+
+- "De standaard is Eenvoudig zolang er nog niet gekozen is" is niet apart gebouwd: wie nog niet koos, krijgt
+  eerst *Hoe wil je coachen?* en kiest daar zelf, met Eenvoudig als aanbevolen.
+- Instellingen kent de hoogte pas nadat een coachscherm hem gemeten heeft (per start van de app). Daarvoor
+  telt in Instellingen alleen het werkgeheugen; het coachscherm zelf dwingt Minimaal altijd af.
+- Het niveau wordt per scherm één keer bepaald; schermzoom wijzigen terwijl Coach open staat verandert het
+  niveau pas bij de volgende keer openen.
+- De toestellentest heeft nog geen profiel 360 x 640 en geen stap voor de niveaus; Nieuw in en de
+  handleiding zijn niet bijgewerkt.
+- De iOS-app gebruikt hetzelfde scherm; `levelsOn` staat daar uit, dus er hoort niets te veranderen. Niet
+  gecontroleerd.
+
+Controleren op de Mac (zie ook de testtabel in `docs/opleveren-en-hosting.md`):
+
+```bash
+git fetch origin && git worktree add ../squash-coachen-per-toestel origin/claude/coachen-per-toestel
+cd ../squash-coachen-per-toestel
+scripts/lint.sh
+(cd Packages/SquashAnalyzerCore && swift test)
+skip test --project Packages/SquashAnalyzerCore
+xcodebuild test -project SquashAnalyzer.xcodeproj -scheme SquashAnalyzer -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -skipPackagePluginValidation -only-testing:SquashAnalyzerTests
+cd Android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ANDROID_HOME=$HOME/Library/Android/sdk
+./gradlew testDebugUnitTest assembleDebug
+./gradlew assembleDebug -PsquashCoachLevel=limited   # daarna ook minimal, op de emulator bekijken
+```
+
+## Bouw (het oorspronkelijke plan)
 
 1. **Core** (`SquashAnalyzerCore`): `DeviceProfile` (beschikbare hoogte, werkgeheugen, weinig-geheugenvlag)
    en een functie die het niveau geeft; tests op de grenzen en op de toestellen uit de tabel. Zonder

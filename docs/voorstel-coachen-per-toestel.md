@@ -2,7 +2,8 @@
 
 Status: **voorstel, niets gebouwd** (29 december 2026, cloudsessie zonder Swift, emulator of telefoon). De
 grenzen hieronder komen uit de code, de eerdere metingen in `docs/toestellentest.md` en openbare cijfers;
-wat geschat is staat erbij. Er is in deze sessie niets op een toestel gemeten.
+wat geschat is staat erbij. Er is in deze sessie niets op een toestel gemeten. De vier open vragen zijn
+dezelfde dag door Gerd-Jan beantwoord; zie "Besluiten".
 
 ## Aanleiding
 
@@ -45,15 +46,25 @@ Galaxy Note 9 blijft op Android 10 of 11 hangen en is snel genoeg. Ter indicatie
 25,4%, 14 15,3%, 15 14,7%, 13 11,8%, 11 10,5%, 12 9,6%, 17 1%; de rest (10 en ouder) is dan ongeveer 12%.
 De app ondersteunt vanaf Android 9 (`minSdk = 28`); dat kan zo blijven.
 
+## Besluiten (Gerd-Jan, 29 december 2026)
+
+- **De klacht**: testers melden dat Coach op Android traag reageert op een tik. Ze zijn nog aan het tikken
+  terwijl de volgende rally al loopt en houden het niet bij. Het gaat om oudere, kleinere toestellen; types
+  en Android-versies zijn niet bekend. Gerd-Jan krijgt het op zijn eigen, vrij nieuwe Android-toestel
+  niet nagebootst; op de iPhone speelt het niet.
+- **Minimaal**: alleen Eenvoudig, met de melding dat Uitgebreid op dit type toestel niet beschikbaar is.
+- **Werkgeheugen**: de grens ligt voorlopig alleen bij 3 GB en minder. 4 GB krijgt geen melding.
+- **Alleen Android**, niet op de iPhone SE.
+
 ## Voorstel: drie niveaus
 
 Bepaald bij het openen van Coach, op Android. Het zwaarste niveau waar een regel voor geldt telt.
 
 | Niveau | Wanneer | Wat de gebruiker merkt |
 | --- | --- | --- |
-| **Volledig** | Hoogte 705 dp of meer **en** meer dan 4 GB werkgeheugen | Niets verandert |
-| **Beperkt** | Hoogte 600 tot 705 dp, **of** 4 GB werkgeheugen | Eenvoudig is de standaard en staat als *Aanbevolen op dit toestel* in de keuze; Uitgebreid kan nog, met één regel uitleg |
-| **Minimaal** | Hoogte onder 600 dp, **of** 3 GB werkgeheugen of minder, **of** Android meldt een toestel met weinig geheugen | Alleen Eenvoudig; de keuze Uitgebreid is weg, met een regel waarom |
+| **Volledig** | Hoogte 705 dp of meer **en** meer dan 3 GB werkgeheugen | Niets verandert |
+| **Beperkt** | Hoogte 600 tot 705 dp | Eenvoudig is de standaard en staat als *Aanbevolen op dit toestel* in de keuze; Uitgebreid kan nog, met één regel uitleg |
+| **Minimaal** | Hoogte onder 600 dp, **of** 3 GB werkgeheugen of minder, **of** Android meldt een toestel met weinig geheugen | Alleen Eenvoudig; Uitgebreid is niet beschikbaar op dit type toestel |
 
 Toelichting bij de grenzen:
 
@@ -69,16 +80,17 @@ Toelichting bij de grenzen:
   daar valt alleen de titel weg. Een waarschuwing op breedte zou dat toestel onterecht raken.
 - **Werkgeheugen** als maat voor snelheid: in het budgetsegment gaan weinig geheugen en een trage processor
   samen (A12, A13, A14). Android geeft het via `ActivityManager.MemoryInfo.totalMem` en
-  `ActivityManager.isLowRamDevice`. Een toestel van "4 GB" meldt iets minder; reken daarom met
-  onder 3,5 GB (Minimaal) en onder 4,5 GB (Beperkt). Dit is een benadering, geen meting van snelheid.
+  `ActivityManager.isLowRamDevice`. Een toestel van "3 GB" meldt iets minder en een van "4 GB" ook; reken
+  daarom met onder 3,5 GB (Minimaal). Dit is een benadering, geen meting van snelheid.
 - **Android-versie** staat er bewust niet in (zie boven). Wil je toch een versiegrens: Android 11 en lager
   als Beperkt. Dat raakt wereldwijd ruim een vijfde van de toestellen, waarvan een deel snel genoeg is.
 - **Media Performance Class** (Android 12+, `Build.VERSION.MEDIA_PERFORMANCE_CLASS`,
   [uitleg van Google](https://developer.android.com/topic/performance/performance-class)) is niet bruikbaar
   als grens: veel toestellen melden 0 (niet opgegeven), ook snelle.
 
-Waar bekende toestellen dan landen (afgeleid, niet gemeten): Galaxy A13 met 4 GB in Beperkt, met 3 GB in
-Minimaal; Galaxy A57 met schermzoom in Beperkt (701 dp); OnePlus Nord 3 en Pixel in Volledig.
+Waar bekende toestellen dan landen (afgeleid, niet gemeten): Galaxy A13 met 3 GB in Minimaal, met 4 GB in
+Volledig (dat toestel is wel traag: de grens bij 3 GB vangt het niet); Galaxy A57 met schermzoom in Beperkt
+(701 dp); OnePlus Nord 3 en Pixel in Volledig.
 
 ## Waarom waarschuwen en niet overal blokkeren
 
@@ -96,7 +108,7 @@ Minimaal; Galaxy A57 met schermzoom in Beperkt (701 dp); OnePlus Nord 3 en Pixel
 - In *Hoe wil je coachen?* bij Eenvoudig: **Aanbevolen op dit toestel**.
 - Beperkt, onder de keuze: *Op dit toestel werkt Eenvoudig het soepelst. Uitgebreid kan, maar reageert
   trager.*
-- Minimaal, in plaats van de keuze: *Dit toestel is te klein of te licht voor Uitgebreid coachen. Eenvoudig
+- Minimaal, in plaats van de keuze: *Uitgebreid coachen is niet beschikbaar op dit type toestel. Eenvoudig
   werkt wel: wie scoort en waar.*
 - Bij beide één keer: *Scheidsrechter, Live delen en de teamwedstrijd werken op dit toestel volledig.*
 
@@ -119,8 +131,20 @@ Scheidsrechter, delen, Competitie en de teamwedstrijd krijgen geen melding en ge
 5. **Toestellentest**: profiel 360 x 640 erbij en de drie niveaus in de route; `docs/wijzigingen-builds.md`,
    Nieuw in en de handleiding bijwerken.
 
-iOS: de regel op hoogte zou via de gedeelde code ook een iPhone SE raken. Voorstel is de niveaus alleen op
-Android aan te zetten, tenzij je dat op de SE ook wilt.
+iOS: de regel op hoogte zou via de gedeelde code ook een iPhone SE raken. De niveaus gaan alleen op Android
+aan (besluit: op de SE werkt het goed genoeg).
+
+## Ook de snelheid zelf aanpakken
+
+De klacht is traag reageren, dus minder tikken (Eenvoudig) vermindert de last maar neemt de oorzaak niet
+weg. Twee dingen om na te gaan, beide nog niet onderzocht op een toestel:
+
+- **Baseline profile**: de release-build gebruikt R8 (`isMinifyEnabled`), maar in `Android/app/build.gradle.kts`
+  staat geen baseline profile of `profileinstaller`. Zonder zo'n profiel draait een Compose-app de eerste
+  tijd na installatie of update deels onvertaald, wat juist op trage toestellen merkbaar is. Of dat hier de
+  oorzaak is, moet een meting uitwijzen.
+- **Het coachscherm**: per tik wordt het hele scherm opnieuw opgebouwd (`GeometryReader`, `FitOrScroll`, de
+  baan). Meten met `gfxinfo` (zie hieronder) laat zien welke stap het langst duurt.
 
 Grootte: M (een dag), exclusief het meten hieronder.
 
@@ -135,13 +159,10 @@ Grootte: M (een dag), exclusief het meten hieronder.
 4. Play Console → Android vitals → trage weergave per toestelmodel, en Statistieken → Android-versie en
    toestel: dat zijn de enige echte cijfers over de toestellen van gebruikers.
 
-## Open vragen voor Gerd-Jan
+## Nog open
 
-- Wat melden de testers precies: traag reageren op een tik, verspringen, of dingen die niet passen? En op
-  welke toestellen?
-- Minimaal: echt alleen Eenvoudig, of ook daar alleen waarschuwen?
-- Grens op werkgeheugen: 4 GB als Beperkt raakt veel budget-Samsungs. Akkoord, of alleen 3 GB en minder?
-- Ook op de iPhone SE?
+- Welke toestellen en Android-versies hebben de testers die dit melden? Met het type is te zien in welk
+  niveau ze vallen en of de grens bij 3 GB hen wel raakt.
 
 ## Later, als de benadering te grof blijkt
 

@@ -24,6 +24,10 @@ val squashAccountServer = (findProperty("squashAccountServer") as String?) ?: ""
 // -PsquashTestApp=true installs as com.squashanalyzer.android.test4, "SA 4.0 test",
 // so the Play version on the phone and its data stay untouched
 val squashTestApp = (findProperty("squashTestApp") as String?)?.toBoolean() ?: false
+// Coach per device (docs/voorstel-coachen-per-toestel.md): -PsquashCoachLevel=full,
+// limited or minimal shows that level in a debug build whatever the phone is;
+// empty (the default) follows the phone. A release build ignores it.
+val squashCoachLevel = (findProperty("squashCoachLevel") as String?) ?: ""
 
 // Google Play upload key: never in the repo. The keystore lives in
 // ~/.android-keys (backed up in 1Password), the passwords in
@@ -98,6 +102,7 @@ android {
         buildConfigField("String", "FIREBASE_SENDER_ID", "\"${firebaseValues["senderId"]}\"")
         buildConfigField("boolean", "PLAYER_ACCOUNT", "$squashPlayerAccount")
         buildConfigField("String", "ACCOUNT_SERVER", "\"$squashAccountServer\"")
+        buildConfigField("String", "COACH_LEVEL", "\"$squashCoachLevel\"")
         manifestPlaceholders["appLabel"] = "@string/app_name"
         if (squashTestApp) {
             applicationIdSuffix = ".test4"

@@ -8,6 +8,7 @@ import androidx.room.withTransaction
 import androidx.lifecycle.lifecycleScope
 import squash.analyzer.core.AppUsage
 import squash.analyzer.core.Features
+import squash.analyzer.core.DeviceProfile
 import squash.analyzer.core.TesterUnlock
 import squash.analyzer.core.ResultCard
 import kotlinx.coroutines.withContext
@@ -181,6 +182,9 @@ class MainActivity : AppCompatActivity() {
         val aiCoach = if (Features.shared.aiCoach) AICoachContext(keyStore = KeystoreAPIKeyStore(this), client = AICoachClient(transport = HttpAICoachTransport())) else null
         // 4.0 behind a switch (docs/releaseplan-3x-4.0.md): -PsquashPlayerAccount=true
         Features.shared.playerAccount = BuildConfig.PLAYER_ACCOUNT
+        // Coach per device (docs/voorstel-coachen-per-toestel.md): what Coach offers
+        // follows the memory here and the height the coach screens measure themselves
+        fillDeviceProfile()
         // Tools for testers in Instellingen: debug builds, or seven taps on the version
         // line in Over de app (TesterUnlock; Play cannot tell a test build from the store build)
         TesterUnlock.builtIn = BuildConfig.DEBUG
@@ -389,6 +393,27 @@ class MainActivity : AppCompatActivity() {
     } catch (e: ClassNotFoundException) {
         false
     }
+}
+
+/**
+ * The phone's memory for Core's DeviceProfile, once per launch: 3 GB or less (or
+ * Android's own low-memory flag) leaves only Eenvoudig coachen. Android 14+ knows
+ * the advertised size (3 GB is 3072 MB); older versions report what the kernel
+ * leaves, a little under it. An emulator's memory (often 2 GB) says nothing about
+ * a phone and is left out, so the tests and the toestellentest keep the full Coach;
+ * a debug build takes a level from -PsquashCoachLevel (full, limited or minimal),
+ * so the emulator can still show all three.
+ */
+internal fun MainActivity.fillDeviceProfile() {
+    val manager = getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val memory = android.app.ActivityManager.MemoryInfo()
+    manager.getMemoryInfo(memory)
+    val bytes = if (android.os.Build.VERSION.SDK_INT >= 34 && memory.advertisedMem > 0L) memory.advertisedMem else memory.totalMem
+    val emulator = android.os.Build.HARDWARE == "ranchu" || android.os.Build.HARDWARE == "goldfish"
+    DeviceProfile.shared.levelsOn = true
+    DeviceProfile.shared.memoryMB = if (emulator) 0 else (bytes / (1024L * 1024L)).toInt()
+    DeviceProfile.shared.lowMemory = !emulator && manager.isLowRamDevice
+    if (BuildConfig.DEBUG) DeviceProfile.shared.forcedLevel = DeviceProfile.parseLevel(BuildConfig.COACH_LEVEL)
 }
 
 /** Set by Firebase Test Lab on its devices: https://firebase.google.com/docs/test-lab/android/android-studio */

@@ -1,0 +1,36 @@
+{
+  "week_end": "2027-01-01",
+  "site": {
+    "requests": 15554,
+    "pageViews": 1380,
+    "uniques": 1653,
+    "days": 7
+  },
+  "live": {
+    "live": 0,
+    "team": 0,
+    "viewer-live": 0,
+    "viewer-team": 0,
+    "follower-live": 0,
+    "follower-team": 0
+  },
+  "live_test": {
+    "live": 0,
+    "team": 0,
+    "viewer-live": 0,
+    "viewer-team": 0,
+    "follower-live": 0,
+    "follower-team": 0
+  },
+  "app": {
+    "opens": 15,
+    "per_day": 2.1,
+    "first": 10,
+    "parts": {
+      "app-coach": 3,
+      "app-referee": 2,
+      "app-analysis": 0,
+      "app-competition": 2
+    }
+  }
+}
